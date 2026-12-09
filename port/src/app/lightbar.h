@@ -28,9 +28,9 @@ inline constexpr int kLightbarLevelCount = 4;
 inline const char* lightbarKey(LightbarLevel l) noexcept {   // the settings file's words
     switch (l) {
     case LightbarLevel::Off: return "off";
-    case LightbarLevel::Low: return "low";
+    case LightbarLevel::Low: return "light";
     case LightbarLevel::Medium: return "medium";
-    case LightbarLevel::High: return "high";
+    case LightbarLevel::High: return "heavy";
     }
     return "medium";
 }
@@ -38,9 +38,9 @@ inline const char* lightbarKey(LightbarLevel l) noexcept {   // the settings fil
 inline const char* lightbarLabel(LightbarLevel l) noexcept {   // the menu's words
     switch (l) {
     case LightbarLevel::Off: return "OFF";
-    case LightbarLevel::Low: return "LOW";
+    case LightbarLevel::Low: return "LIGHT";
     case LightbarLevel::Medium: return "MEDIUM";
-    case LightbarLevel::High: return "HIGH";
+    case LightbarLevel::High: return "HEAVY";
     }
     return "MEDIUM";
 }
@@ -51,6 +51,8 @@ inline bool parseLightbar(const std::string& v, LightbarLevel& out) {
             out = static_cast<LightbarLevel>(i);
             return true;
         }
+    if (v == "low") { out = LightbarLevel::Low; return true; }     // the words of earlier versions
+    if (v == "high") { out = LightbarLevel::High; return true; }
     return false;
 }
 

@@ -4973,11 +4973,12 @@ TEST(vibration_setting_names_cycle_patterns_scale_and_the_settings_file_keeps_th
     using app::RumbleEvent;
     using app::VibrationLevel;
     CHECK(app::kVibrationLevelCount == 4);
-    CHECK(std::string(app::vibrationKey(VibrationLevel::Off)) == "off" && std::string(app::vibrationKey(VibrationLevel::High)) == "high");
+    CHECK(std::string(app::vibrationKey(VibrationLevel::Off)) == "off" && std::string(app::vibrationKey(VibrationLevel::High)) == "heavy");
     CHECK(std::string(app::vibrationLabel(VibrationLevel::Medium)) == "MEDIUM" && std::string(app::vibrationLabel(VibrationLevel::Off)) == "OFF");
     CHECK(app::nextVibration(VibrationLevel::Off, 1) == VibrationLevel::Low && app::nextVibration(VibrationLevel::High, 1) == VibrationLevel::Off && app::nextVibration(VibrationLevel::Off, -1) == VibrationLevel::High);
     VibrationLevel l = VibrationLevel::Off;
-    CHECK(app::parseVibration("low", l) && l == VibrationLevel::Low && !app::parseVibration("max", l) && l == VibrationLevel::Low);
+    CHECK(app::parseVibration("light", l) && l == VibrationLevel::Low && !app::parseVibration("max", l) && l == VibrationLevel::Low);
+    CHECK(app::parseVibration("low", l) && l == VibrationLevel::Low && app::parseVibration("high", l) && l == VibrationLevel::High);   // an older settings file
     // Off plays nothing; every event has a pattern at the other levels, and a higher level never runs a motor less hard
     for (const RumbleEvent e : {RumbleEvent::PowerPill, RumbleEvent::GhostEaten, RumbleEvent::Caught, RumbleEvent::LevelComplete, RumbleEvent::GameOver, RumbleEvent::Test}) {
         CHECK(app::rumbleFor(e, VibrationLevel::Off).empty());
@@ -5030,11 +5031,12 @@ TEST(vibration_window_plays_the_events_on_the_controller_in_use_and_the_menu_cha
 TEST(lightbar_setting_names_cycle_and_the_settings_file_keeps_the_choice) {
     using app::LightbarLevel;
     CHECK(app::kLightbarLevelCount == 4);
-    CHECK(std::string(app::lightbarKey(LightbarLevel::Off)) == "off" && std::string(app::lightbarKey(LightbarLevel::High)) == "high");
+    CHECK(std::string(app::lightbarKey(LightbarLevel::Off)) == "off" && std::string(app::lightbarKey(LightbarLevel::High)) == "heavy");
     CHECK(std::string(app::lightbarLabel(LightbarLevel::Medium)) == "MEDIUM" && std::string(app::lightbarLabel(LightbarLevel::Off)) == "OFF");
     CHECK(app::nextLightbar(LightbarLevel::Off, 1) == LightbarLevel::Low && app::nextLightbar(LightbarLevel::High, 1) == LightbarLevel::Off && app::nextLightbar(LightbarLevel::Off, -1) == LightbarLevel::High);
     LightbarLevel l = LightbarLevel::Off;
-    CHECK(app::parseLightbar("low", l) && l == LightbarLevel::Low && !app::parseLightbar("max", l) && l == LightbarLevel::Low);
+    CHECK(app::parseLightbar("light", l) && l == LightbarLevel::Low && !app::parseLightbar("max", l) && l == LightbarLevel::Low);
+    CHECK(app::parseLightbar("low", l) && l == LightbarLevel::Low && app::parseLightbar("high", l) && l == LightbarLevel::High);   // an older settings file
     CHECK(app::lightbarPercent(LightbarLevel::Off) == 0 && app::lightbarPercent(LightbarLevel::Low) < app::lightbarPercent(LightbarLevel::Medium) && app::lightbarPercent(LightbarLevel::Medium) < app::lightbarPercent(LightbarLevel::High)
           && app::lightbarPercent(LightbarLevel::High) == 100);
     Settings d;

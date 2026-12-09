@@ -16,9 +16,9 @@ inline constexpr int kVibrationLevelCount = 4;
 inline const char* vibrationKey(VibrationLevel l) noexcept {   // the settings file's words
     switch (l) {
     case VibrationLevel::Off: return "off";
-    case VibrationLevel::Low: return "low";
+    case VibrationLevel::Low: return "light";
     case VibrationLevel::Medium: return "medium";
-    case VibrationLevel::High: return "high";
+    case VibrationLevel::High: return "heavy";
     }
     return "medium";
 }
@@ -26,9 +26,9 @@ inline const char* vibrationKey(VibrationLevel l) noexcept {   // the settings f
 inline const char* vibrationLabel(VibrationLevel l) noexcept {   // the menu's words
     switch (l) {
     case VibrationLevel::Off: return "OFF";
-    case VibrationLevel::Low: return "LOW";
+    case VibrationLevel::Low: return "LIGHT";
     case VibrationLevel::Medium: return "MEDIUM";
-    case VibrationLevel::High: return "HIGH";
+    case VibrationLevel::High: return "HEAVY";
     }
     return "MEDIUM";
 }
@@ -39,6 +39,8 @@ inline bool parseVibration(const std::string& v, VibrationLevel& out) {
             out = static_cast<VibrationLevel>(i);
             return true;
         }
+    if (v == "low") { out = VibrationLevel::Low; return true; }     // the words of earlier versions
+    if (v == "high") { out = VibrationLevel::High; return true; }
     return false;
 }
 
