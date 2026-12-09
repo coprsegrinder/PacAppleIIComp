@@ -850,7 +850,7 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     CHECK(!m.open() && m.key(PauseMenu::Key::Down) == PauseMenu::Action::None);   // closed: keys do nothing
     m.show();
     CHECK(m.open() && m.page() == PauseMenu::Page::Main && m.selected() == 0 && m.itemCount() == 7);
-    // the six entries in order (Resume, Graphics Settings, Controls, Achievements, Sound, Quit Game), selection wraps round
+    // the entries in order (Resume, Graphics Options, Sound, Controls, Achievements, Restore Defaults, Quit Game), selection wraps round
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 1);
     m.key(PauseMenu::Key::Down);
@@ -913,9 +913,19 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     m.key(PauseMenu::Key::Select);
     CHECK(m.page() == PauseMenu::Page::Graphics);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 1 && m.open());
+    // Sound: volume (left / right / Enter), mute, Back; Esc returns to the entry
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 2 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Sound && m.itemCount() == 3);
+    CHECK(m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousVolume && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextVolume && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextVolume);
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::ToggleMute);
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2);
+    m.key(PauseMenu::Key::Select);
+    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2);
     // Controls: the page opens on the device in use; Left / Right browse the three devices; Back returns to the entry
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 2);
+    CHECK(m.selected() == 3);
     m.setInUseDevice(2);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls && m.itemCount() == 5 && m.controlsDevice() == 2);
     m.key(PauseMenu::Key::Right);
@@ -936,7 +946,7 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextLightbar && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousLightbar && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextLightbar);
     CHECK(m.controlsDevice() == 2);
-    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2);
+    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 3);
     m.key(PauseMenu::Key::Select);
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
@@ -950,10 +960,10 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Keys && m.itemCount() == 6 && m.selected() == 0);   // Change Bindings opens its page
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls && m.selected() == 1);   // Back from it: on Change Bindings
     m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 4 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2);   // Back entry
+    CHECK(m.selected() == 4 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 3);   // Back entry
     // Achievements: a list of 22 followed by Credits, Reset Progress and Back; it scrolls with the selection
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 3);
+    CHECK(m.selected() == 4);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Achievements && m.itemCount() == 25 && m.selected() == 0 && m.scrollTop() == 0);
     for (int i = 0; i < 7; ++i) m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 7 && m.scrollTop() == 0);        // the eighth row is the last one visible
@@ -963,11 +973,11 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     CHECK(m.selected() == 7 && m.scrollTop() == 1);        // (and does not jump back)
     for (int i = 0; i < 9; ++i) m.key(PauseMenu::Key::Up);
     CHECK(m.selected() == 23 && m.scrollTop() == 17);      // up from the top wraps to the end: Back is 24, this is Reset Progress
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::ResetConfirm && m.selected() == 1);   // the safe answer first
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::ResetConfirm && m.selected() == 0);   // the safe answer first (NO)
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Achievements && m.selected() == 23);   // cancel
     m.key(PauseMenu::Key::Select);
-    m.key(PauseMenu::Key::Up);
-    CHECK(m.selected() == 0 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::ResetAchievements && m.page() == PauseMenu::Page::Achievements);   // confirm
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::ResetAchievements && m.page() == PauseMenu::Page::Achievements);   // confirm
     m.key(PauseMenu::Key::Up);
     CHECK(m.selected() == 22 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Credits);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Achievements && m.selected() == 22);
@@ -975,39 +985,29 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Achievements && m.selected() == 22);   // Enter on its Back entry
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 24 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 3);
-    m.key(PauseMenu::Key::Select);
-    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 3);
-    // Sound: volume (left / right / Enter), mute, Back; Esc returns to the entry
-    m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 4 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Sound && m.itemCount() == 3);
-    CHECK(m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousVolume && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextVolume && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextVolume);
-    m.key(PauseMenu::Key::Down);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::ToggleMute);
-    m.key(PauseMenu::Key::Down);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 4);
+    CHECK(m.selected() == 24 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 4);
     m.key(PauseMenu::Key::Select);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 4);
     // Restore Defaults asks first, like Quit Game: Cancel is selected, so Enter twice does not restore; Esc cancels; Confirm restores
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 5);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::RestoreConfirm && m.selected() == 1);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::RestoreConfirm && m.selected() == 0);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 5);   // Cancel: back to the menu
     m.key(PauseMenu::Key::Select);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 5);   // Esc = cancel
     m.key(PauseMenu::Key::Select);
-    m.key(PauseMenu::Key::Up);
-    CHECK(m.selected() == 0 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::RestoreDefaults && m.page() == PauseMenu::Page::Main && m.selected() == 5);
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::RestoreDefaults && m.page() == PauseMenu::Page::Main && m.selected() == 5);
     // Quit Game asks first; Cancel is selected, so Enter twice does not quit; Esc cancels; Confirm quits
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 6);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Confirm && m.selected() == 1);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Confirm && m.selected() == 0);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 6);   // Cancel: back to the menu
     m.key(PauseMenu::Key::Select);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 6);   // Esc = cancel
     m.key(PauseMenu::Key::Select);
-    m.key(PauseMenu::Key::Up);
-    CHECK(m.selected() == 0);
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 1);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::Quit);
 }
 
@@ -1041,23 +1041,23 @@ TEST(pause_menu_mouse_selects_on_hover_activates_on_click_and_ignores_the_rest) 
     CHECK(m.pointerClick(graphicsItem(7).x, graphicsItem(7).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);   // Back
     // Quit Game -> Cancel by mouse, Quit Game -> Confirm by mouse
     CHECK(m.pointerClick(mainItem(6).x, mainItem(6).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Confirm);
-    CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
-    CHECK(m.pointerClick(mainItem(2).x, mainItem(2).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls);   // Controls by mouse, and its two entries
+    CHECK(m.pointerClick(confirmItem(0).x, confirmItem(0).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
+    CHECK(m.pointerClick(mainItem(3).x, mainItem(3).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls);   // Controls by mouse, and its two entries
     CHECK(m.pointerClick(m.itemCenter(0).x, m.itemCenter(0).y) == PauseMenu::Action::None && m.controlsDevice() == 1);
     CHECK(m.pointerClick(m.itemCenter(2).x, m.itemCenter(2).y) == PauseMenu::Action::NextVibration && m.page() == PauseMenu::Page::Controls);   // the Vibration entry by mouse
     CHECK(m.pointerClick(m.itemCenter(3).x, m.itemCenter(3).y) == PauseMenu::Action::NextLightbar && m.page() == PauseMenu::Page::Controls);   // the Light Bar entry by mouse
     CHECK(m.pointerClick(m.itemCenter(4).x, m.itemCenter(4).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
     // the Achievements page by mouse: the first rows are on the screen, the rows scrolled out are not there to click
-    CHECK(m.pointerClick(mainItem(3).x, mainItem(3).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Achievements);
+    CHECK(m.pointerClick(mainItem(4).x, mainItem(4).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Achievements);
     CHECK(m.pointerClick(m.itemCenter(2).x, m.itemCenter(2).y) == PauseMenu::Action::None && m.selected() == 2);
     CHECK(m.itemAt(m.itemCenter(0).x, m.itemCenter(7).y) == 7 && m.itemAt(140, 8 * 14 + 4) == -1);   // (row 14 is under the list)
     m.key(PauseMenu::Key::Back);
-    CHECK(m.pointerClick(mainItem(5).x, mainItem(5).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::RestoreConfirm);   // Restore Defaults by mouse: Cancel, then Confirm
-    CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
+    CHECK(m.pointerClick(mainItem(5).x, mainItem(5).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::RestoreConfirm);   // Restore Defaults by mouse: NO, then YES
+    CHECK(m.pointerClick(confirmItem(0).x, confirmItem(0).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
     m.pointerClick(mainItem(5).x, mainItem(5).y);
-    CHECK(m.pointerClick(confirmItem(0).x, confirmItem(0).y) == PauseMenu::Action::RestoreDefaults && m.page() == PauseMenu::Page::Main);
+    CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::RestoreDefaults && m.page() == PauseMenu::Page::Main);
     m.pointerClick(mainItem(6).x, mainItem(6).y);
-    CHECK(m.pointerClick(confirmItem(0).x, confirmItem(0).y) == PauseMenu::Action::Quit);
+    CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::Quit);
     // Resume by mouse
     m.show();
     CHECK(m.pointerClick(mainItem(0).x, mainItem(0).y) == PauseMenu::Action::Resume && !m.open());
@@ -1216,35 +1216,29 @@ TEST(pause_menu_in_the_window_mouse_keyboard_graphics_page_and_quit_with_confirm
     SetWindowPos(h, nullptr, 0, 0, 1100, 800, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     pump(20);
     SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, graphicsItem(7).x, graphicsItem(7).y));   // Back
-    SendMessageW(h, WM_MOUSEMOVE, 0, clientPos(h, mainItem(5).x, mainItem(5).y));
-    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, mainItem(5).x, mainItem(5).y));    // Quit Game: asks first
+    SendMessageW(h, WM_MOUSEMOVE, 0, clientPos(h, mainItem(6).x, mainItem(6).y));
+    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, mainItem(6).x, mainItem(6).y));    // Quit Game: asks first
     CHECK(w.ok() && w.menuOpen());
-    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, confirmItem(1).x, confirmItem(1).y));    // Cancel
+    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, confirmItem(0).x, confirmItem(0).y));    // NO
     CHECK(w.ok() && w.menuOpen());
     // keyboard, from a fresh menu: Down, Down, Enter (asks), Enter (Cancel), Up, Up, then Resume by Enter
     SendMessageW(h, WM_KEYDOWN, VK_ESCAPE, 1);   // back to the game
     CHECK(!w.menuOpen());
     SendMessageW(h, WM_KEYDOWN, VK_ESCAPE, 1);   // and open again: Resume is selected
     CHECK(w.menuOpen());
-    SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
-    SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
-    SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
-    SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
+    for (int i = 0; i < 6; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // Quit Game
     CHECK(w.menuOpen());
     SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);
-    SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);
+    SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // NO
     CHECK(w.menuOpen() && w.ok());
-    SendMessageW(h, WM_KEYDOWN, VK_UP, 1);
-    SendMessageW(h, WM_KEYDOWN, VK_UP, 1);
-    SendMessageW(h, WM_KEYDOWN, VK_UP, 1);
-    SendMessageW(h, WM_KEYDOWN, VK_UP, 1);
+    for (int i = 0; i < 6; ++i) SendMessageW(h, WM_KEYDOWN, VK_UP, 1);
     SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // Resume
     CHECK(!w.menuOpen());
     // Esc, Quit Game, Confirm: the window closes (the program then ends in the normal order)
     SendMessageW(h, WM_KEYDOWN, VK_ESCAPE, 1);
     SendMessageW(h, WM_KEYDOWN, VK_UP, 1);
     SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // Quit Game (wrapped round from Resume)
-    SendMessageW(h, WM_KEYDOWN, VK_UP, 1);       // Confirm
+    SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);     // YES
     CHECK(w.ok());
     SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);
     pump(100);
@@ -5254,7 +5248,7 @@ TEST(change_keys_page_binds_two_keys_for_each_direction) {
     using pacman::app::PauseMenu;
     PauseMenu m;
     m.show();
-    m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down);   // Controls
+    m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down);   // Controls
     m.key(PauseMenu::Key::Select);
     while (m.controlsDevice() != 0) m.key(PauseMenu::Key::Right);   // the keyboard
     m.key(PauseMenu::Key::Down);
