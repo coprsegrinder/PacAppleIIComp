@@ -844,10 +844,31 @@ void GameWindow::menuAction(PauseMenu::Action a) {
     case PauseMenu::Action::ResetAchievements:
         if (book_) book_->reset();
         break;
+    case PauseMenu::Action::RestoreDefaults: restoreDefaults(); break;
     case PauseMenu::Action::Quit: close(); break;   // the normal way out: the window closes, the game threads end, everything is released in order
     case PauseMenu::Action::None: break;
     }
     menuChanged();
+}
+
+// Pause menu > Restore Defaults: every setting the menu has goes back to the program's first-start value (Settings{}). The window's own size and place, the
+// desktop window of the Apple II artwork and the achievements are not touched.
+void GameWindow::restoreDefaults() {
+    const Settings d;
+    setDisplayMode(d.displayMode);
+    setBorders(d.windowBorders);
+    setBackground(d.background);
+    setColourMode(d.colourMode);
+    setCrt(d.crt);
+    setLightbar(d.lightbar);
+    setVibration(d.vibration);
+    setFps(d.fps);
+    settings_.pauseWhenLeft = d.pauseWhenLeft;
+    volume_ = d.volume;
+    settings_.volume = d.volume;
+    muted_ = d.mute;
+    settings_.mute = d.mute;
+    saveSettings();
 }
 
 void GameWindow::toggleMute() {

@@ -190,6 +190,7 @@ private:
     void menuAction(PauseMenu::Action a);
     void menuChanged();                                // repaint, and tell the other threads
     bool menuKey(unsigned vk);                         // true if the menu used the key
+    void restoreDefaults();                            // Pause menu > Restore Defaults: every setting back to its first-start value; saved
     void toggleMute();                                 // F9 and the Sound page; saved
     void stepVolume(int dir);
     void pauseByItself();                              // opens the pause menu without being asked (only while a game runs)

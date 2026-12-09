@@ -16,9 +16,9 @@ namespace pacman::app {
 
 class PauseMenu {
 public:
-    enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm, Sound };
+    enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm, Sound, RestoreConfirm };
     enum class Key { Up, Down, Left, Right, Select, Back };
-    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, NextVolume, PreviousVolume, ToggleMute };
+    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, NextVolume, PreviousVolume, ToggleMute, RestoreDefaults };
     struct Point { int x, y; };
     // What the pages show (the program's present state).
     struct View {
