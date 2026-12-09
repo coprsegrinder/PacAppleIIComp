@@ -826,6 +826,8 @@ POINT itemPointOn(PauseMenu::Page page, int index) {
         m.key(PauseMenu::Key::Down);
         m.key(PauseMenu::Key::Down);
         m.key(PauseMenu::Key::Down);
+        m.key(PauseMenu::Key::Down);
+        m.key(PauseMenu::Key::Down);
         m.key(PauseMenu::Key::Select);
     }
     const PauseMenu::Point c = m.itemCenter(index);
@@ -4974,6 +4976,7 @@ TEST(an_unlocked_achievement_shows_a_pop_up_over_the_picture_and_the_page_shows_
     // the menu's page counts what is unlocked
     PauseMenu m;
     m.show();
+    m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
