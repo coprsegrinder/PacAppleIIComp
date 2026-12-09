@@ -12,6 +12,7 @@
 #include "vibration.h"
 #include "crtfilter.h"
 #include "fpsmode.h"
+#include "keybind.h"
 
 namespace pacman::app {
 
@@ -32,6 +33,7 @@ struct Settings {
     int volume = 10;                                        // tenths of the full level (10 = the sound as the speaker model makes it)
     bool mute = false;                                      // sound off (F9 or the Sound page)
     CrtFilter crt;                                          // the CRT filter options (all off = the picture exactly as the program makes it)
+    KeyBindings keys;                                       // the keys that move Pac-Man (keybind.h); Restore Defaults leaves them
     int desktopScale = 0;                                   // the Apple II desktop's window: its picture scale (0 = the largest that fits) and its place (game pixels from the centred place)
     float desktopX = 0.0f, desktopY = 0.0f;
     bool hasWindowRect = false;                             // the picture area of the window as the user left it (screen position and size in pixels)

@@ -143,3 +143,18 @@ TEST(pause_when_left_is_on_by_default_and_kept) {
     const auto bad = SettingsStore::parse("volume=55\nmute=loud\n");
     CHECK(bad.volume == 10 && !bad.mute);
 }
+
+TEST(chosen_keys_are_kept_and_a_bad_table_gives_the_usual_keys) {
+    using pacman::app::KeyBindings;
+    using pacman::app::SettingsStore;
+    pacman::app::Settings s;
+    CHECK(SettingsStore::format(s).find("key_") == std::string::npos);   // nothing chosen, nothing written
+    pacman::app::bindKey(s.keys, 0, 1, 'W');
+    pacman::app::bindKey(s.keys, 2, 0, 0);
+    const std::string text = SettingsStore::format(s);
+    CHECK(text.find("key_up2=W") != std::string::npos && text.find("key_left=none") != std::string::npos);
+    CHECK(SettingsStore::parse(text).keys == s.keys);
+    CHECK(SettingsStore::parse("key_up=nonsense\n").keys == KeyBindings{});
+    CHECK(SettingsStore::parse("key_up=esc\n").keys == KeyBindings{});
+    CHECK(SettingsStore::parse("key_up=q\nkey_down=q\n").keys == KeyBindings{});
+}

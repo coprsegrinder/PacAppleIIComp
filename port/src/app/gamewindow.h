@@ -183,6 +183,7 @@ private:
     LRESULT hitTest(LPARAM lp);                        // borderless windowed mode: resize edges, and the picture moves the window
     void applyFullscreenWindow(bool on);               // the borderless window over the monitor (what Borderless Fullscreen is, and the base of Fullscreen)
     void rememberWindowRect();                         // windowed mode: where the picture area is now (kept for the settings file)
+    bool swallowChar_ = false;   // the key just pressed was given to a direction: the character it types is dropped
     void saveSettings();
     void fitToMonitor();                               // full screen: cover the monitor the window is on (again after a display change)
     UINT dpi() const;

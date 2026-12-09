@@ -761,6 +761,7 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
         view.vibration = vibrationAtomic_.load();
         view.lightbar = lightbarAtomic_.load();
         view.crt = crt_;
+        view.keys = settings_.keys;
         view.fps = fps_;
         view.achievements = book_ ? book_->mask() : 0;
         {
@@ -845,6 +846,14 @@ void GameWindow::menuAction(PauseMenu::Action a) {
         if (book_) book_->reset();
         break;
     case PauseMenu::Action::RestoreDefaults: restoreDefaults(); break;
+    case PauseMenu::Action::BindKey:
+        bindKey(settings_.keys, menu_.keyDirection(), menu_.keySlot(), menu_.capturedKey());
+        saveSettings();
+        break;
+    case PauseMenu::Action::ResetKeys:
+        settings_.keys = KeyBindings{};
+        saveSettings();
+        break;
     case PauseMenu::Action::Quit: close(); break;   // the normal way out: the window closes, the game threads end, everything is released in order
     case PauseMenu::Action::None: break;
     }
@@ -904,6 +913,10 @@ bool GameWindow::menuKey(unsigned vk) {
         return true;
     }
     if (!menu_.open()) return false;
+    if (menu_.capturing()) {   // the Change keys page waits for a key: this one is for it
+        menuAction(menu_.capture(vk));
+        return true;
+    }
     switch (vk) {
     case VK_UP: menuAction(menu_.key(PauseMenu::Key::Up)); break;
     case VK_DOWN: menuAction(menu_.key(PauseMenu::Key::Down)); break;
@@ -1394,17 +1407,20 @@ LRESULT GameWindow::handle(UINT msg, WPARAM wp, LPARAM lp) {
         if (!alt && !(repeat && wp == VK_ESCAPE) && menuKey(static_cast<unsigned>(wp))) return 0;   // a held Ctrl does not matter for the menu keys (Alt+Esc belongs to Windows)   // Esc and the menu keys never reach the game
         if (repeat && wp == VK_ESCAPE) return 0;
         if (menu_.open()) return 0;   // nothing else reaches the game while the menu is open
-        switch (wp) {
-        case VK_LEFT: pushKey(0x88); return 0;   // Ctrl-H
-        case VK_RIGHT: pushKey(0x95); return 0;  // Ctrl-U
-        case VK_UP: pushKey(0xC1); return 0;     // same as 'A' (up)
-        case VK_DOWN: pushKey(0xDA); return 0;   // same as 'Z' (down)
-        default: break;
+        if (const int dir = directionOf(settings_.keys, static_cast<unsigned>(wp)); dir >= 0) {   // a key the player gave to a direction (the arrows, unless changed): the original's keystroke
+            pushKey(keystrokeOf(dir));
+            swallowChar_ = true;   // (what the key would type is not for the game)
+            return 0;
         }
         if (msg == WM_SYSKEYDOWN) break;  // Alt+F4 etc.: let Windows act
         return 0;
     }
+    case WM_KEYUP:
+    case WM_SYSKEYUP:
+        swallowChar_ = false;
+        break;
     case WM_CHAR: {
+        if (swallowChar_) { swallowChar_ = false; return 0; }
         unsigned c = static_cast<unsigned>(wp);
         if (c >= 0x80 || c == 0x1B || menu_.open()) return 0;   // Esc is the menu key now (the original pause is replaced); nothing reaches the game while the menu is open
         if (c >= 'a' && c <= 'z') c -= 0x20;  // the Apple II keyboard sends capitals

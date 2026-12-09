@@ -49,6 +49,12 @@ const char* PauseMenu::controlDeviceName(int device) noexcept {
 }
 
 // (the symbols: \x01 cross, \x02 circle, \x03 square, \x04 triangle, \x05 up, \x06 down, \x07 left, \x08 right arrows, \x09 D-pad, \x0A stick, \x0B menu button)
+std::vector<std::pair<std::string, std::string>> PauseMenu::controlRows(int device, const KeyBindings& keys) {
+    auto rows = controlRows(device);
+    if (device == 0 && !(keys == KeyBindings{})) rows[0].second = "SEE CHANGE KEYS";   // (the movement row shows the usual keys only while they are the usual ones)
+    return rows;
+}
+
 std::vector<std::pair<std::string, std::string>> PauseMenu::controlRows(int device) {
     if (device == 0)
         return {{"MOVE", "\x05\x06\x07\x08  OR  A Z"}, {"START GAME", "SPACE"}, {"PAUSE MENU", "ESC"}, {"MENU: SELECT", "ENTER"}, {"MENU: BACK", "ESC"}, {"SOUND ON / OFF", "CTRL S"}, {"FULL SCREEN", "F11"}};
@@ -142,7 +148,8 @@ int PauseMenu::itemCount() const noexcept {
     case Page::Achievements: return kAchievementEntries;   // the 22 achievements, Credits, Reset Progress, Back
     case Page::Credits: return 1;    // Back
     case Page::ResetConfirm: return 2;   // Confirm, Cancel
-    case Page::Controls: return 4;   // Device, Vibration, Light Bar, Back
+    case Page::Controls: return 5;   // Device, Vibration, Light Bar, Change Keys, Back
+    case Page::Keys: return 6;       // Up, Down, Left, Right, Reset Keys, Back
     case Page::Graphics: return 8;   // Display Mode, Resolution, Window Borders, Background, Colour Mode, CRT Filter, Pause When Left, Back
     case Page::Crt: return 11;       // Preset, the nine options, Back
     case Page::Confirm: return 2;    // Confirm, Cancel
@@ -152,7 +159,7 @@ int PauseMenu::itemCount() const noexcept {
     return 0;
 }
 
-int PauseMenu::rowStep() const noexcept { return (page_ == Page::Graphics || page_ == Page::Crt || page_ == Page::Controls || page_ == Page::Achievements || page_ == Page::Credits) ? 1 : 2; }
+int PauseMenu::rowStep() const noexcept { return (page_ == Page::Graphics || page_ == Page::Crt || page_ == Page::Controls || page_ == Page::Keys || page_ == Page::Achievements || page_ == Page::Credits) ? 1 : 2; }
 int PauseMenu::firstRow() const noexcept { return page_ == Page::Graphics ? 8 : (page_ == Page::Crt || page_ == Page::Main) ? 6 : 9; }
 
 PauseMenu::Action PauseMenu::crtStep(int dir) {
@@ -233,8 +240,29 @@ PauseMenu::Action PauseMenu::activate() {
         }
         if (selected_ == 1) return Action::NextVibration;
         if (selected_ == 2) return Action::NextLightbar;
+        if (selected_ == 3) {   // Change keys
+            page_ = Page::Keys;
+            selected_ = 0;
+            slot_ = 0;
+            note_.clear();
+            return Action::None;
+        }
         page_ = Page::Main;
         selected_ = 2;
+        return Action::None;
+    case Page::Keys:
+        if (selected_ < kDirs) {
+            capturing_ = true;
+            note_.clear();
+            return Action::None;
+        }
+        if (selected_ == kDirs) {
+            note_ = "THE KEYS ARE BACK TO THE USUAL ONES";
+            return Action::ResetKeys;
+        }
+        page_ = Page::Controls;
+        selected_ = 3;
+        note_.clear();
         return Action::None;
     case Page::Achievements:
         if (selected_ == kAchievementEntries - 3) {   // Credits
@@ -282,8 +310,31 @@ PauseMenu::Action PauseMenu::activate() {
     return Action::None;
 }
 
+PauseMenu::Action PauseMenu::capture(unsigned vk) {
+    if (!open() || !capturing_) return Action::None;
+    if (vk == 0x1B) {   // Esc cancels the wait
+        capturing_ = false;
+        note_.clear();
+        return Action::None;
+    }
+    if (vk == 0x2E) vk = 0;   // Delete empties the place
+    if (vk != 0 && keyReserved(vk)) {
+        note_ = "THAT KEY KEEPS ITS JOB. TRY ANOTHER";
+        return Action::None;
+    }
+    capturing_ = false;
+    note_.clear();
+    captured_ = vk;
+    return Action::BindKey;
+}
+
 PauseMenu::Action PauseMenu::key(Key k) {
     if (!open()) return Action::None;
+    if (capturing_) {   // a menu key (a pad's) while waiting for a key: cancels the wait
+        capturing_ = false;
+        note_.clear();
+        return Action::None;
+    }
     const int n = itemCount();
     switch (k) {
     case Key::Up: selected_ = (selected_ + n - 1) % n; keepSelectionVisible(); return Action::None;
@@ -302,6 +353,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
         if (page_ == Page::Crt) return crtStep(k == Key::Left ? -1 : 1);
         if (page_ == Page::Controls && selected_ == 1) return k == Key::Left ? Action::PreviousVibration : Action::NextVibration;
         if (page_ == Page::Controls && selected_ == 2) return k == Key::Left ? Action::PreviousLightbar : Action::NextLightbar;
+        if (page_ == Page::Keys && selected_ < kDirs) slot_ = 1 - slot_;
         if (page_ == Page::Controls && selected_ == 0) controlsDevice_ = (controlsDevice_ + kControlDevices + (k == Key::Left ? -1 : 1)) % kControlDevices;
         return Action::None;
     case Key::Select: return activate();
@@ -321,6 +373,12 @@ PauseMenu::Action PauseMenu::key(Key k) {
             keepSelectionVisible();
             return Action::None;
         }
+        if (page_ == Page::Keys) {   // back to the controls page, on Change Keys
+            page_ = Page::Controls;
+            selected_ = 3;
+            note_.clear();
+            return Action::None;
+        }
         selected_ = page_ == Page::Graphics ? 1 : page_ == Page::Controls ? 2 : page_ == Page::Achievements ? 3 : page_ == Page::Sound ? 4 : page_ == Page::RestoreConfirm ? 5 : 6;   // back to the main page, on the entry that led here
         page_ = Page::Main;
         return Action::None;
@@ -329,7 +387,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
 }
 
 int PauseMenu::rowOfItem(int index) const noexcept {
-    if (page_ == Page::Controls) return index == 0 ? 6 : index == 1 ? 16 : index == 2 ? 17 : 18;
+    if (page_ == Page::Controls) return index == 0 ? 6 : index == 1 ? 16 : index == 2 ? 17 : index == 3 ? 18 : 19;
     if (page_ == Page::Credits) return 17;
     if (page_ == Page::Achievements) return (index >= scroll_ && index < scroll_ + kListRows) ? 6 + (index - scroll_) : -1;
     return firstRow() + rowStep() * index;
@@ -420,9 +478,24 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
         note = "ALL PROGRESS IS FORGOTTEN";
         items = {"CONFIRM", "CANCEL"};
         break;
+    case Page::Keys:
+        title = "CHANGE KEYS";
+        for (int d = 0; d < kDirs; ++d) {
+            std::string names[2];
+            for (int slot = 0; slot < 2; ++slot) {
+                const unsigned vk = view.keys.vk[static_cast<std::size_t>(d)][static_cast<std::size_t>(slot)];
+                std::string n = capturing_ && d == selected_ && slot == slot_ ? "PRESS A KEY" : vk == 0 ? "NONE" : keyName(vk);
+                names[slot] = d == selected_ && slot == slot_ ? "<" + n + ">" : n;
+            }
+            items.push_back(std::string(dirTitle(d)) + ": " + names[0] + "  " + names[1]);
+        }
+        items.push_back("RESET THE KEYS");
+        items.push_back("BACK");
+        hint = "LEFT RIGHT PLACE  ENTER NEW KEY  ESC BACK";
+        break;
     case Page::Controls:
         title = "CONTROLS";
-        items = {std::string("DEVICE: < ") + controlDeviceName(controlsDevice_) + " >", std::string("VIBRATION: ") + vibrationLabel(view.vibration), std::string("LIGHT BAR: ") + lightbarLabel(view.lightbar), "BACK"};
+        items = {std::string("DEVICE: < ") + controlDeviceName(controlsDevice_) + " >", std::string("VIBRATION: ") + vibrationLabel(view.vibration), std::string("LIGHT BAR: ") + lightbarLabel(view.lightbar), "CHANGE KEYS", "BACK"};
         hint = "UP DOWN  LEFT RIGHT CHANGE  ESC BACK";
         break;
     case Page::Graphics:
@@ -499,11 +572,15 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
     if (page_ == Page::Controls) {
         if (controlsDevice_ == inUseDevice_) centred(7, "IN USE", false);   // the device the last input came from
         int row = 9;
-        for (const auto& r : controlRows(controlsDevice_)) {
+        for (const auto& r : controlRows(controlsDevice_, view.keys)) {
             put(5, row, r.first, false);
             put(22, row, r.second, false);
             ++row;
         }
+    }
+    if (page_ == Page::Keys) {
+        if (!note_.empty()) centred(16, note_, false);
+        centred(18, "THE GAME'S OWN KEYS A Z CTRL-H CTRL-U STAY", false);
     }
     if (page_ == Page::Graphics && selected_ == 2 && view.displayMode == DisplayMode::Borderless) centred(kBordersNoteRow, "BORDERS APPLY TO WINDOWED MODE", false);   // the entry works, but there is no frame to see in Borderless Fullscreen
     centred((page_ == Page::Controls || page_ == Page::Main) ? kHintRow + 1 : kHintRow, hint, false);   // (these pages reach further down: their hint is a row lower)

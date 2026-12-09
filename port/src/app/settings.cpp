@@ -104,6 +104,12 @@ std::string SettingsStore::format(const Settings& s) {
     o << "volume=" << s.volume * 10 << "\n";
     o << "mute=" << (s.mute ? "on" : "off") << "\n";
     for (int i = 0; i < kCrtOptionCount; ++i) o << crtOptionKey(static_cast<CrtOption>(i)) << "=" << crtGet(s.crt, static_cast<CrtOption>(i)) << "\n";
+    if (!(s.keys == KeyBindings{}))   // only once the player has changed a key
+        for (int d = 0; d < kDirs; ++d)
+            for (int slot = 0; slot < 2; ++slot) {
+                const unsigned vk = s.keys.vk[static_cast<std::size_t>(d)][static_cast<std::size_t>(slot)];
+                o << keySettingName(d, slot) << "=" << (vk == 0 ? std::string("none") : keyName(vk)) << "\n";
+            }
     if (s.desktopScale != 0 || s.desktopX != 0.0f || s.desktopY != 0.0f) {
         char buf[64];
         std::snprintf(buf, sizeof(buf), "desktop_x=%.2f\ndesktop_y=%.2f\n", static_cast<double>(s.desktopX), static_cast<double>(s.desktopY));
@@ -122,6 +128,7 @@ Settings SettingsStore::parse(const std::string& text) {
     Settings s;
     int x = 0, y = 0, w = 0, h = 0;
     bool haveX = false, haveY = false, haveW = false, haveH = false;
+    std::string keyWords[kDirs][2];
     std::istringstream in(text);
     std::string line;
     while (std::getline(in, line)) {
@@ -158,6 +165,10 @@ Settings SettingsStore::parse(const std::string& text) {
         } else if (key == "background") {
             Background bg;
             if (parseBackground(value, bg)) s.background = bg;
+        } else if (key.rfind("key_", 0) == 0) {
+            for (int d = 0; d < kDirs; ++d)
+                for (int slot = 0; slot < 2; ++slot)
+                    if (key == keySettingName(d, slot)) keyWords[d][slot] = value;
         } else if (key == "fps") {   // (removed setting: an old file may still have it; it is ignored)
         } else if (key.rfind("crt_", 0) == 0) {
             int n;
@@ -181,6 +192,30 @@ Settings SettingsStore::parse(const std::string& text) {
         } else if (key == "window_h") {
             haveH = parseInt(value, h);
         }   // anything else (an older or newer version's key): ignored
+    }
+    {   // the keys: anything unreadable, reserved or given twice leaves the usual keys
+        KeyBindings keys;
+        bool any = false, good = true;
+        for (int d = 0; d < kDirs && good; ++d)
+            for (int slot = 0; slot < 2 && good; ++slot) {
+                const std::string& word = keyWords[d][slot];
+                if (word.empty()) continue;
+                any = true;
+                const unsigned vk = word == "none" ? 0 : keyFromName(word);
+                if (word != "none" && (vk == 0 || keyReserved(vk))) good = false;
+                else keys.vk[static_cast<std::size_t>(d)][static_cast<std::size_t>(slot)] = static_cast<unsigned char>(vk);
+            }
+        // (a written file has all eight places; a place the file lacks is empty, not the arrow: the file is the whole table)
+        if (any && good) {
+            for (int d = 0; d < kDirs; ++d)
+                for (int slot = 0; slot < 2; ++slot)
+                    if (keyWords[d][slot].empty()) keys.vk[static_cast<std::size_t>(d)][static_cast<std::size_t>(slot)] = 0;
+            std::array<unsigned char, 256> seen{};
+            for (const auto& row : keys.vk)
+                for (unsigned char v : row)
+                    if (v != 0 && seen[v]++ != 0) good = false;
+            if (good) s.keys = keys;
+        }
     }
     if (haveX && haveY && haveW && haveH && w >= 1 && h >= 1 && w <= 20000 && h <= 20000) {
         s.hasWindowRect = true;

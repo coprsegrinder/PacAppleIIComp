@@ -10,15 +10,16 @@
 #include <vector>
 
 #include "../core/textscreen.h"
+#include "keybind.h"
 #include "settings.h"
 
 namespace pacman::app {
 
 class PauseMenu {
 public:
-    enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm, Sound, RestoreConfirm };
+    enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm, Sound, RestoreConfirm, Keys };
     enum class Key { Up, Down, Left, Right, Select, Back };
-    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, NextVolume, PreviousVolume, ToggleMute, RestoreDefaults };
+    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, NextVolume, PreviousVolume, ToggleMute, RestoreDefaults, BindKey, ResetKeys };
     struct Point { int x, y; };
     // What the pages show (the program's present state).
     struct View {
@@ -32,6 +33,7 @@ public:
         VibrationLevel vibration = VibrationLevel::Heavy;
         LightbarLevel lightbar = LightbarLevel::On;
         CrtFilter crt;
+        KeyBindings keys;   // the keys that move Pac-Man (the Change keys page and the controls page show them)
         FpsMode fps = FpsMode::Native;
         std::uint32_t achievements = 0;   // the unlocked achievements (bit i = core::kAchievementDefs[i]) for the achievements page
         std::string resolution = "1920X1080 (16:9)";   // the Resolution entry's value: a listed size, CUSTOM WxH, or the desktop WxH in Borderless Fullscreen
@@ -55,7 +57,17 @@ public:
     int inUseDevice() const noexcept { return inUseDevice_; }
     // the rows of the controls page for a device: the action and its keys or buttons (symbols are the characters 1..11, drawn by the menu: see kGlyph)
     static std::vector<std::pair<std::string, std::string>> controlRows(int device);
+    static std::vector<std::pair<std::string, std::string>> controlRows(int device, const KeyBindings& keys);   // the keyboard's movement row follows the keys the player chose
     static const char* controlDeviceName(int device) noexcept;
+    // The Change keys page (Controls > Change keys): four directions, two keys each. Left / Right choose the place, Enter waits for a key (capturing()); the window hands that key to
+    // capture(), which answers Action::BindKey (then keyDirection(), keySlot() and capturedKey() say what to bind; 0 empties the place), refuses a reserved key with a note and goes on
+    // waiting, or cancels on Esc. Any menu key from a pad while waiting cancels it.
+    bool capturing() const noexcept { return capturing_; }
+    Action capture(unsigned vk);
+    int keyDirection() const noexcept { return selected_; }
+    int keySlot() const noexcept { return slot_; }
+    unsigned capturedKey() const noexcept { return captured_; }
+    const std::string& note() const noexcept { return note_; }
 
     // The achievements page: a list of the 22 achievements (the first visible rows scroll with the selection) followed by Credits, Reset Progress and Back.
     static constexpr int kListRows = 8;
@@ -88,6 +100,10 @@ private:
     Page page_ = Page::Closed;
     int selected_ = 0;
     int inUseDevice_ = 0, controlsDevice_ = 0;
+    bool capturing_ = false;
+    int slot_ = 0;
+    unsigned captured_ = 0;
+    std::string note_;
     CrtOption crtOption_ = CrtOption::Scanlines;
     int crtDir_ = 1;
     Action crtStep(int dir);                       // the CRT page entry selected, changed one degree

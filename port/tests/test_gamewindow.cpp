@@ -915,7 +915,7 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 2);
     m.setInUseDevice(2);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls && m.itemCount() == 4 && m.controlsDevice() == 2);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls && m.itemCount() == 5 && m.controlsDevice() == 2);
     m.key(PauseMenu::Key::Right);
     CHECK(m.controlsDevice() == 0);
     m.key(PauseMenu::Key::Left);
@@ -937,7 +937,10 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2);   // Back entry
+    CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Keys && m.itemCount() == 6 && m.selected() == 0);   // Change Keys opens its page
+    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls && m.selected() == 3);   // Back from it: on Change Keys
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 4 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2);   // Back entry
     // Achievements: a list of 22 followed by Credits, Reset Progress and Back; it scrolls with the selection
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 3);
@@ -1033,7 +1036,7 @@ TEST(pause_menu_mouse_selects_on_hover_activates_on_click_and_ignores_the_rest) 
     CHECK(m.pointerClick(m.itemCenter(0).x, m.itemCenter(0).y) == PauseMenu::Action::None && m.controlsDevice() == 1);
     CHECK(m.pointerClick(m.itemCenter(1).x, m.itemCenter(1).y) == PauseMenu::Action::NextVibration && m.page() == PauseMenu::Page::Controls);   // the Vibration entry by mouse
     CHECK(m.pointerClick(m.itemCenter(2).x, m.itemCenter(2).y) == PauseMenu::Action::NextLightbar && m.page() == PauseMenu::Page::Controls);   // the Light Bar entry by mouse
-    CHECK(m.pointerClick(m.itemCenter(3).x, m.itemCenter(3).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
+    CHECK(m.pointerClick(m.itemCenter(4).x, m.itemCenter(4).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
     // the Achievements page by mouse: the first rows are on the screen, the rows scrolled out are not there to click
     CHECK(m.pointerClick(mainItem(3).x, mainItem(3).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Achievements);
     CHECK(m.pointerClick(m.itemCenter(2).x, m.itemCenter(2).y) == PauseMenu::Action::None && m.selected() == 2);
@@ -5233,4 +5236,42 @@ TEST(the_game_pauses_by_itself_when_the_window_is_left_or_the_controller_is_pull
     w.setMenuAllowed(false);        // no game running: nothing to pause
     SendMessageW(w.hwnd(), WM_ACTIVATEAPP, FALSE, 0);
     CHECK(!w.menuOpen());
+}
+
+
+TEST(change_keys_page_binds_two_keys_for_each_direction) {
+    using pacman::app::KeyBindings;
+    using pacman::app::PauseMenu;
+    PauseMenu m;
+    m.show();
+    m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down);   // Controls
+    m.key(PauseMenu::Key::Select);
+    for (int i = 0; i < 3; ++i) m.key(PauseMenu::Key::Down);
+    m.key(PauseMenu::Key::Select);   // Change Keys
+    CHECK(m.page() == PauseMenu::Page::Keys && !m.capturing() && m.keySlot() == 0);
+    m.key(PauseMenu::Key::Right);
+    CHECK(m.keySlot() == 1);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.capturing());
+    CHECK(m.capture(0x1B) == PauseMenu::Action::None && !m.capturing());   // Esc cancels
+    m.key(PauseMenu::Key::Select);
+    CHECK(m.capture(0x20) == PauseMenu::Action::None && m.capturing() && !m.note().empty());   // Space keeps its job: refused, still waiting
+    CHECK(m.capture('I') == PauseMenu::Action::BindKey && !m.capturing() && m.keyDirection() == 0 && m.keySlot() == 1 && m.capturedKey() == 'I');
+    m.key(PauseMenu::Key::Select);
+    CHECK(m.capture(0x2E) == PauseMenu::Action::BindKey && m.capturedKey() == 0);   // Delete empties the place
+    m.key(PauseMenu::Key::Select);
+    m.key(PauseMenu::Key::Up);   // a pad's menu key while waiting cancels
+    CHECK(!m.capturing());
+    for (int i = 0; i < 4; ++i) m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 4 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::ResetKeys);
+    // the table itself
+    KeyBindings k;
+    CHECK(pacman::app::directionOf(k, 0x26) == 0 && pacman::app::directionOf(k, 0x28) == 1 && pacman::app::directionOf(k, 0x25) == 2 && pacman::app::directionOf(k, 0x27) == 3 && pacman::app::directionOf(k, 'A') == -1);
+    CHECK(pacman::app::bindKey(k, 0, 1, 'W') && k.vk[0][1] == 'W');
+    CHECK(pacman::app::bindKey(k, 1, 0, 'W') && k.vk[1][0] == 'W' && k.vk[0][1] == 0x28);   // changes places
+    const KeyBindings before = k;
+    CHECK(!pacman::app::bindKey(k, 0, 0, 0x1B) && !pacman::app::bindKey(k, 0, 0, 0x31) && !pacman::app::bindKey(k, 0, 0, 0x71) && k == before);
+    CHECK(pacman::app::keystrokeOf(0) == 0xC1 && pacman::app::keystrokeOf(1) == 0xDA && pacman::app::keystrokeOf(2) == 0x88 && pacman::app::keystrokeOf(3) == 0x95);
+    for (unsigned vk = 1; vk < 256; ++vk) CHECK(pacman::app::keyFromName(pacman::app::keyName(vk)) == vk);
+    // the controls page's movement row
+    CHECK(PauseMenu::controlRows(0, KeyBindings{})[0].second.find("A Z") != std::string::npos && PauseMenu::controlRows(0, k)[0].second == "SEE CHANGE KEYS");
 }
