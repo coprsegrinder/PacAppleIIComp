@@ -25,8 +25,8 @@ struct Settings {
     bool windowBorders = true;                              // windowed mode: title bar and frame
     Background background = Background::Black;              // what is drawn around the picture
     ColourMode colourMode = ColourMode::Original;           // the picture as the colour TV showed it, or as a monochrome Apple II monitor showed it
-    VibrationLevel vibration = VibrationLevel::Medium;      // controller vibration (Off / Low / Medium / High)
-    LightbarLevel lightbar = LightbarLevel::Medium;         // the light bar of the DualShock 4 / DualSense (Off / Low / Medium / High: the brightness)
+    VibrationLevel vibration = VibrationLevel::Heavy;      // controller vibration (Off / Light / Heavy)
+    LightbarLevel lightbar = LightbarLevel::On;         // the light bar of the DualShock 4 / DualSense (Off / On)
     FpsMode fps = FpsMode::Native;                          // how often the window shows the game's pictures (the game itself never depends on it)
     bool pauseWhenLeft = true;                              // another program coming to the front opens the pause menu
     int volume = 10;                                        // tenths of the full level (10 = the sound as the speaker model makes it)

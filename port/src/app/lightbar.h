@@ -1,4 +1,4 @@
-// TASK-034-LIGHTBAR (modernization): the light bar of the DualShock 4 and the DualSense. The setting (Off / Low / Medium / High, kept in the settings file) is the brightness. What the light
+// TASK-034-LIGHTBAR (modernization): the light bar of the DualShock 4 and the DualSense. The setting (Off / On, kept in the settings file). What the light
 // shows is decided here by one pure function of the moment (lightFor): the game's own colours - the hi-res palette of the picture (violet, green, blue, orange, white; video/colour.h), never a
 // colour the Apple II cannot show:
 //   * playing: white (Pac-Man and the dots are white); while the ghosts are blue: blue, and in the last seconds blue and white by turns, with the timing of the ghosts' own flashing
@@ -21,55 +21,31 @@
 
 namespace pacman::app {
 
-enum class LightbarLevel { Off, Low, Medium, High };
+enum class LightbarLevel { Off, On };
 
-inline constexpr int kLightbarLevelCount = 4;
+inline constexpr int kLightbarLevelCount = 2;
 
 inline const char* lightbarKey(LightbarLevel l) noexcept {   // the settings file's words
-    switch (l) {
-    case LightbarLevel::Off: return "off";
-    case LightbarLevel::Low: return "light";
-    case LightbarLevel::Medium: return "medium";
-    case LightbarLevel::High: return "heavy";
-    }
-    return "medium";
+    return l == LightbarLevel::Off ? "off" : "on";
 }
 
 inline const char* lightbarLabel(LightbarLevel l) noexcept {   // the menu's words
-    switch (l) {
-    case LightbarLevel::Off: return "OFF";
-    case LightbarLevel::Low: return "LIGHT";
-    case LightbarLevel::Medium: return "MEDIUM";
-    case LightbarLevel::High: return "HEAVY";
-    }
-    return "MEDIUM";
+    return l == LightbarLevel::Off ? "OFF" : "ON";
 }
 
 inline bool parseLightbar(const std::string& v, LightbarLevel& out) {
-    for (int i = 0; i < kLightbarLevelCount; ++i)
-        if (v == lightbarKey(static_cast<LightbarLevel>(i))) {
-            out = static_cast<LightbarLevel>(i);
-            return true;
-        }
-    if (v == "low") { out = LightbarLevel::Low; return true; }     // the words of earlier versions
-    if (v == "high") { out = LightbarLevel::High; return true; }
+    if (v == "off") { out = LightbarLevel::Off; return true; }
+    // "on", and the brightness words of earlier versions (light, medium, heavy, low, high): the light is simply on
+    if (v == "on" || v == "light" || v == "medium" || v == "heavy" || v == "low" || v == "high") { out = LightbarLevel::On; return true; }
     return false;
 }
 
-inline LightbarLevel nextLightbar(LightbarLevel l, int dir) noexcept {
-    return static_cast<LightbarLevel>(((static_cast<int>(l) + dir) % kLightbarLevelCount + kLightbarLevelCount) % kLightbarLevelCount);
+inline LightbarLevel nextLightbar(LightbarLevel l, int) noexcept {   // two states: either direction toggles
+    return l == LightbarLevel::Off ? LightbarLevel::On : LightbarLevel::Off;
 }
 
 // The brightness of the setting (percent of the full colour).
-inline int lightbarPercent(LightbarLevel l) noexcept {
-    switch (l) {
-    case LightbarLevel::Off: return 0;
-    case LightbarLevel::Low: return 40;
-    case LightbarLevel::Medium: return 70;
-    case LightbarLevel::High: return 100;
-    }
-    return 70;
-}
+inline int lightbarPercent(LightbarLevel l) noexcept { return l == LightbarLevel::Off ? 0 : 100; }
 
 struct Rgb {
     std::uint8_t r = 0, g = 0, b = 0;
@@ -101,7 +77,7 @@ enum class LightCue : std::uint8_t { None, GhostEaten, Caught, LevelComplete, Ga
 
 // Everything the light depends on.
 struct LightScene {
-    LightbarLevel level = LightbarLevel::Medium;
+    LightbarLevel level = LightbarLevel::On;
     bool mono = false;                 // Native Black & White
     bool playing = false;              // a real game is running (not the menus, not the attract game)
     bool paused = false;               // the pause menu is open

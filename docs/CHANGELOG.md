@@ -2,7 +2,7 @@
 
 ## 2026-12-09
 * Restore Defaults: pause menu > RESTORE DEFAULTS puts every setting back to its first-start value (display mode, window borders, background, colour mode, CRT filter, light bar, vibration, pause when left, volume, mute). It asks first, CANCEL selected, like Quit Game. The window's size and place, the desktop artwork's window and the achievements are not touched. The frame-rate options stay removed.
-* Vibration and light bar levels read Off / Light / Medium / Heavy (Low and High were renamed; the older words in a settings file still load).
+* Vibration reads Off / Light / Heavy (Medium is gone; Low and High were renamed) and the light bar reads Off / On (it no longer has brightness levels), as in the other four ports. The older words in a settings file still load: medium and high mean Heavy, low means Light; light, medium, heavy, low and high of the light bar mean On. The defaults are Heavy and On.
 * Sound: pause menu > SOUND with VOLUME (0 to 100 % in tenths, 100 by default) and MUTE. F9 is the same mute and it is now saved (settings keys `volume`, `mute`).
 * Automatic pause: the pause menu opens when another program comes to the front (Graphics Settings > PAUSE WHEN LEFT, on by default, settings key `pause_on_focus_loss`) and when the controller is pulled out. Only while a game is running.
 

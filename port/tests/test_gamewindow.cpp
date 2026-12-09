@@ -4986,36 +4986,40 @@ TEST(an_unlocked_achievement_shows_a_pop_up_over_the_picture_and_the_page_shows_
 TEST(vibration_setting_names_cycle_patterns_scale_and_the_settings_file_keeps_the_choice) {
     using app::RumbleEvent;
     using app::VibrationLevel;
-    CHECK(app::kVibrationLevelCount == 4);
-    CHECK(std::string(app::vibrationKey(VibrationLevel::Off)) == "off" && std::string(app::vibrationKey(VibrationLevel::High)) == "heavy");
-    CHECK(std::string(app::vibrationLabel(VibrationLevel::Medium)) == "MEDIUM" && std::string(app::vibrationLabel(VibrationLevel::Off)) == "OFF");
-    CHECK(app::nextVibration(VibrationLevel::Off, 1) == VibrationLevel::Low && app::nextVibration(VibrationLevel::High, 1) == VibrationLevel::Off && app::nextVibration(VibrationLevel::Off, -1) == VibrationLevel::High);
+    CHECK(app::kVibrationLevelCount == 3);   // Off / Light / Heavy, as in every port
+    CHECK(std::string(app::vibrationKey(VibrationLevel::Off)) == "off" && std::string(app::vibrationKey(VibrationLevel::Heavy)) == "heavy");
+    CHECK(std::string(app::vibrationLabel(VibrationLevel::Light)) == "LIGHT" && std::string(app::vibrationLabel(VibrationLevel::Heavy)) == "HEAVY" && std::string(app::vibrationLabel(VibrationLevel::Off)) == "OFF");
+    CHECK(app::nextVibration(VibrationLevel::Off, 1) == VibrationLevel::Light && app::nextVibration(VibrationLevel::Heavy, 1) == VibrationLevel::Off && app::nextVibration(VibrationLevel::Off, -1) == VibrationLevel::Heavy);
     VibrationLevel l = VibrationLevel::Off;
-    CHECK(app::parseVibration("light", l) && l == VibrationLevel::Low && !app::parseVibration("max", l) && l == VibrationLevel::Low);
-    CHECK(app::parseVibration("low", l) && l == VibrationLevel::Low && app::parseVibration("high", l) && l == VibrationLevel::High);   // an older settings file
-    // Off plays nothing; every event has a pattern at the other levels, and a higher level never runs a motor less hard
+    CHECK(app::parseVibration("light", l) && l == VibrationLevel::Light && !app::parseVibration("max", l) && l == VibrationLevel::Light);
+    CHECK(app::parseVibration("low", l) && l == VibrationLevel::Light && app::parseVibration("high", l) && l == VibrationLevel::Heavy);   // an older settings file
+    l = VibrationLevel::Off;
+    CHECK(app::parseVibration("medium", l) && l == VibrationLevel::Heavy);   // the old default, now gone, becomes the new one
+    // Off plays nothing; every event has a pattern at the other levels, and Heavy never runs a motor less hard than Light
     for (const RumbleEvent e : {RumbleEvent::PowerPill, RumbleEvent::GhostEaten, RumbleEvent::Caught, RumbleEvent::LevelComplete, RumbleEvent::GameOver, RumbleEvent::Test}) {
         CHECK(app::rumbleFor(e, VibrationLevel::Off).empty());
-        const auto lo = app::rumbleFor(e, VibrationLevel::Low), me = app::rumbleFor(e, VibrationLevel::Medium), hi = app::rumbleFor(e, VibrationLevel::High);
-        CHECK(!lo.empty() && lo.size() == me.size() && me.size() == hi.size());
+        const auto lo = app::rumbleFor(e, VibrationLevel::Light), hi = app::rumbleFor(e, VibrationLevel::Heavy);
+        CHECK(!lo.empty() && lo.size() == hi.size());
         for (std::size_t i = 0; i < hi.size(); ++i) {
-            CHECK(lo[i].ms == hi[i].ms && me[i].ms == hi[i].ms);   // the timing is the same, only the strength changes
-            CHECK(lo[i].strong <= me[i].strong && me[i].strong <= hi[i].strong && lo[i].weak <= me[i].weak && me[i].weak <= hi[i].weak);
+            CHECK(lo[i].ms == hi[i].ms);   // the timing is the same, only the strength changes
+            CHECK(lo[i].strong <= hi[i].strong && lo[i].weak <= hi[i].weak);
         }
     }
-    // High is the full pattern; a tap is short
-    const auto caught = app::rumbleFor(RumbleEvent::Caught, VibrationLevel::High);
+    // Heavy is the full pattern; a tap is short
+    const auto caught = app::rumbleFor(RumbleEvent::Caught, VibrationLevel::Heavy);
     CHECK(caught.size() == 3 && caught[0].strong == 255);
     int total = 0;
-    for (const auto& st : app::rumbleFor(RumbleEvent::PowerPill, VibrationLevel::High)) total += st.ms;
+    for (const auto& st : app::rumbleFor(RumbleEvent::PowerPill, VibrationLevel::Heavy)) total += st.ms;
     CHECK(total <= 150);
-    // the settings file: the default is Medium, the choice round-trips, a bad word is ignored
+    // the settings file: the default is Heavy, the choice round-trips, a bad word is ignored
     Settings d;
-    CHECK(d.vibration == VibrationLevel::Medium);
+    CHECK(d.vibration == VibrationLevel::Heavy);
     Settings s;
     s.vibration = VibrationLevel::Off;
     CHECK(SettingsStore::parse(SettingsStore::format(s)).vibration == VibrationLevel::Off);
-    CHECK(SettingsStore::parse("vibration=HIGH\n").vibration == VibrationLevel::High && SettingsStore::parse("vibration=loud\n").vibration == VibrationLevel::Medium);
+    s.vibration = VibrationLevel::Light;
+    CHECK(SettingsStore::parse(SettingsStore::format(s)).vibration == VibrationLevel::Light);
+    CHECK(SettingsStore::parse("vibration=HIGH\n").vibration == VibrationLevel::Heavy && SettingsStore::parse("vibration=loud\n").vibration == VibrationLevel::Heavy);
 }
 
 TEST(vibration_window_plays_the_events_on_the_controller_in_use_and_the_menu_changes_the_level) {
@@ -5027,15 +5031,15 @@ TEST(vibration_window_plays_the_events_on_the_controller_in_use_and_the_menu_cha
     ps.kind = app::PadKind::XInput;
     hub.injectForTests(ps, true);
     w.setGamepad(&hub);
-    w.vibrate(RumbleEvent::GhostEaten);   // Medium by default
-    CHECK(hub.rumbleLogForTests().size() == 1 && hub.rumbleLogForTests()[0] == app::rumbleFor(RumbleEvent::GhostEaten, VibrationLevel::Medium));
+    w.vibrate(RumbleEvent::GhostEaten);   // Heavy by default
+    CHECK(hub.rumbleLogForTests().size() == 1 && hub.rumbleLogForTests()[0] == app::rumbleFor(RumbleEvent::GhostEaten, VibrationLevel::Heavy));
     w.setVibration(VibrationLevel::Off);
     w.vibrate(RumbleEvent::Caught);
     CHECK(hub.rumbleLogForTests().size() >= 2 && hub.rumbleLogForTests().back().empty());   // Off: the motors are stopped, nothing plays
     CHECK(w.vibration() == VibrationLevel::Off);
     const std::size_t before = hub.rumbleLogForTests().size();
-    w.setVibration(VibrationLevel::High);   // the change is felt at once
-    CHECK(hub.rumbleLogForTests().size() == before + 1 && hub.rumbleLogForTests().back() == app::rumbleFor(RumbleEvent::Test, VibrationLevel::High));
+    w.setVibration(VibrationLevel::Heavy);   // the change is felt at once
+    CHECK(hub.rumbleLogForTests().size() == before + 1 && hub.rumbleLogForTests().back() == app::rumbleFor(RumbleEvent::Test, VibrationLevel::Heavy));
     w.cycleVibration(1);
     CHECK(w.vibration() == VibrationLevel::Off);
 }
@@ -5044,22 +5048,25 @@ TEST(vibration_window_plays_the_events_on_the_controller_in_use_and_the_menu_cha
 
 TEST(lightbar_setting_names_cycle_and_the_settings_file_keeps_the_choice) {
     using app::LightbarLevel;
-    CHECK(app::kLightbarLevelCount == 4);
-    CHECK(std::string(app::lightbarKey(LightbarLevel::Off)) == "off" && std::string(app::lightbarKey(LightbarLevel::High)) == "heavy");
-    CHECK(std::string(app::lightbarLabel(LightbarLevel::Medium)) == "MEDIUM" && std::string(app::lightbarLabel(LightbarLevel::Off)) == "OFF");
-    CHECK(app::nextLightbar(LightbarLevel::Off, 1) == LightbarLevel::Low && app::nextLightbar(LightbarLevel::High, 1) == LightbarLevel::Off && app::nextLightbar(LightbarLevel::Off, -1) == LightbarLevel::High);
+    CHECK(app::kLightbarLevelCount == 2);   // Off / On, as in every port
+    CHECK(std::string(app::lightbarKey(LightbarLevel::Off)) == "off" && std::string(app::lightbarKey(LightbarLevel::On)) == "on");
+    CHECK(std::string(app::lightbarLabel(LightbarLevel::On)) == "ON" && std::string(app::lightbarLabel(LightbarLevel::Off)) == "OFF");
+    CHECK(app::nextLightbar(LightbarLevel::Off, 1) == LightbarLevel::On && app::nextLightbar(LightbarLevel::On, 1) == LightbarLevel::Off && app::nextLightbar(LightbarLevel::Off, -1) == LightbarLevel::On && app::nextLightbar(LightbarLevel::On, -1) == LightbarLevel::Off);
     LightbarLevel l = LightbarLevel::Off;
-    CHECK(app::parseLightbar("light", l) && l == LightbarLevel::Low && !app::parseLightbar("max", l) && l == LightbarLevel::Low);
-    CHECK(app::parseLightbar("low", l) && l == LightbarLevel::Low && app::parseLightbar("high", l) && l == LightbarLevel::High);   // an older settings file
-    CHECK(app::lightbarPercent(LightbarLevel::Off) == 0 && app::lightbarPercent(LightbarLevel::Low) < app::lightbarPercent(LightbarLevel::Medium) && app::lightbarPercent(LightbarLevel::Medium) < app::lightbarPercent(LightbarLevel::High)
-          && app::lightbarPercent(LightbarLevel::High) == 100);
+    CHECK(app::parseLightbar("on", l) && l == LightbarLevel::On && !app::parseLightbar("max", l) && l == LightbarLevel::On);
+    for (const char* old : {"light", "medium", "heavy", "low", "high"}) {   // an older settings file: the light is on
+        l = LightbarLevel::Off;
+        CHECK(app::parseLightbar(old, l) && l == LightbarLevel::On);
+    }
+    CHECK(app::parseLightbar("off", l) && l == LightbarLevel::Off);
+    CHECK(app::lightbarPercent(LightbarLevel::Off) == 0 && app::lightbarPercent(LightbarLevel::On) == 100);
     Settings d;
-    CHECK(d.lightbar == LightbarLevel::Medium);
+    CHECK(d.lightbar == LightbarLevel::On);
     Settings s;
     s.lightbar = LightbarLevel::Off;
     CHECK(SettingsStore::parse(SettingsStore::format(s)).lightbar == LightbarLevel::Off);
-    CHECK(SettingsStore::parse("lightbar=HIGH\n").lightbar == LightbarLevel::High && SettingsStore::parse("lightbar=bright\n").lightbar == LightbarLevel::Medium);
-    CHECK(SettingsStore::parse("vibration=off\n").lightbar == LightbarLevel::Medium);   // (an older settings file has no such key)
+    CHECK(SettingsStore::parse("lightbar=HIGH\n").lightbar == LightbarLevel::On && SettingsStore::parse("lightbar=bright\n").lightbar == LightbarLevel::On);
+    CHECK(SettingsStore::parse("vibration=off\n").lightbar == LightbarLevel::On);   // (an older settings file has no such key)
 }
 
 TEST(lightbar_shows_only_colours_the_apple_ii_screen_shows_and_follows_the_moment) {
@@ -5071,18 +5078,15 @@ TEST(lightbar_shows_only_colours_the_apple_ii_screen_shows_and_follows_the_momen
     CHECK(ghostColour(0) == paletteRgb(PixelClass::Orange) && ghostColour(1) == paletteRgb(PixelClass::Violet) && ghostColour(2) == white && ghostColour(3) == paletteRgb(PixelClass::Green));
     CHECK(white == fullWhite && blue == paletteBlue);   // the numbers of the picture (video/colour.h)
     LightScene s;
-    s.level = LightbarLevel::High;
+    s.level = LightbarLevel::On;
     s.playing = true;
     s.lives = 3;
     // Off leaves the pad alone
     LightScene off = s;
     off.level = LightbarLevel::Off;
     CHECK(!lightFor(off, 0).control);
-    // playing: white, scaled by the level
+    // playing: white
     CHECK(lightFor(s, 0).control && lightFor(s, 0).rgb == white);
-    s.level = LightbarLevel::Medium;
-    CHECK(lightFor(s, 0).rgb == scaleRgb(white, 70) && lightFor(s, 0).rgb.r == 179);
-    s.level = LightbarLevel::High;
     // the ghosts are blue: blue above $7F, then blue and white by bit 4 of the low byte (the ghosts' own flashing)
     s.frightened = true;
     s.timer = 0x0140;
@@ -5146,7 +5150,7 @@ TEST(lightbar_shows_only_colours_the_apple_ii_screen_shows_and_follows_the_momen
     }
     // Native Black & White: the phosphor's colour at the brightness of the colour it replaces (white = the phosphor's peak)
     LightScene mono;
-    mono.level = LightbarLevel::High;
+    mono.level = LightbarLevel::On;
     mono.playing = true;
     mono.mono = true;
     CHECK(lightFor(mono, 0).rgb == phosphor);
@@ -5170,15 +5174,15 @@ TEST(lightbar_window_feeds_the_pad_and_the_level_the_menu_and_the_colour_mode_ch
     hub.injectForTests(ps, true);
     w.setGamepad(&hub);
     const Rgb white = paletteRgb(PixelClass::White);
-    w.lightGame(true, false, 0, 3);   // a game, Medium by default
-    CHECK(!hub.lightLogForTests().empty() && hub.lightLogForTests().back().control && hub.lightLogForTests().back().rgb == scaleRgb(white, 70) && hub.lightLogForTests().back().leds == playerLedsFor(3));
+    w.lightGame(true, false, 0, 3);   // a game, On by default
+    CHECK(!hub.lightLogForTests().empty() && hub.lightLogForTests().back().control && hub.lightLogForTests().back().rgb == white && hub.lightLogForTests().back().leds == playerLedsFor(3));
     w.setLightbar(LightbarLevel::Off);   // Off: the pad's own light is left alone
     CHECK(w.lightbar() == LightbarLevel::Off && !hub.lightLogForTests().back().control);
-    w.setLightbar(LightbarLevel::High);
+    w.setLightbar(LightbarLevel::On);
     CHECK(hub.lightLogForTests().back().control && hub.lightLogForTests().back().rgb == white);
-    w.cycleLightbar(1);   // High -> Off
+    w.cycleLightbar(1);   // On -> Off
     CHECK(w.lightbar() == LightbarLevel::Off && !hub.lightLogForTests().back().control);
-    w.setLightbar(LightbarLevel::High);
+    w.setLightbar(LightbarLevel::On);
     // Native Black & White: the light follows the picture's mode
     w.setColourMode(ColourMode::NativeMono);
     CHECK(hub.lightLogForTests().back().rgb == phosphor);

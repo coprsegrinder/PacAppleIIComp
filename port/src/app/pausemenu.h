@@ -29,8 +29,8 @@ public:
         bool mute = false;
         Background background = Background::Black;
         ColourMode colourMode = ColourMode::Original;
-        VibrationLevel vibration = VibrationLevel::Medium;
-        LightbarLevel lightbar = LightbarLevel::Medium;
+        VibrationLevel vibration = VibrationLevel::Heavy;
+        LightbarLevel lightbar = LightbarLevel::On;
         CrtFilter crt;
         FpsMode fps = FpsMode::Native;
         std::uint32_t achievements = 0;   // the unlocked achievements (bit i = core::kAchievementDefs[i]) for the achievements page

@@ -238,8 +238,8 @@ private:
     ColourMode colour_ = ColourMode::Original;
     CrtFilter crt_, crtDraw_;
     FpsMode fps_ = FpsMode::Native;
-    std::atomic<VibrationLevel> vibrationAtomic_{VibrationLevel::Medium};
-    std::atomic<LightbarLevel> lightbarAtomic_{LightbarLevel::Medium};
+    std::atomic<VibrationLevel> vibrationAtomic_{VibrationLevel::Heavy};
+    std::atomic<LightbarLevel> lightbarAtomic_{LightbarLevel::On};
     void applyLightConfig();   // the level and the colour mode to the pad's light
     std::atomic<FpsMode> fpsAtomic_{FpsMode::Native};   // the same as fps_, for the game's thread (it chooses the timing of the ticks by it, pacing.h)
     bool paced_ = false;                      // run() is the message loop: pictures are paced by fps_ instead of the window timer

@@ -21,7 +21,7 @@ An unofficial, non-commercial fan project: a native Windows program that plays t
 * **Sound:** the Apple II speaker, with the original's timing.
 * **Display options** (Esc opens the pause menu): borderless full screen or a resizable window, whole-number scaling, backgrounds (black, ambient glow, an Apple II monitor with its bezel, the Apple II desktop), original colour or green phosphor, and a CRT filter (scanlines, softness, glow, curvature and more, with presets).
 * **Controls:** keyboard, DualShock 4 and DualSense (USB or Bluetooth) and Xbox (XInput) controllers, found automatically. **Xbox controller support is implemented only in theory** (from Microsoft's documentation): it has not been tried on a real Xbox controller.
-* **Vibration** on the supported pads (Off / Low / Medium / High; on an Xbox controller in theory only, like the rest of its support).
+* **Vibration** on the supported pads (Off / Light / Heavy; on an Xbox controller in theory only, like the rest of its support).
 * **Light bar** on the DualShock 4 and DualSense, in the game's own Apple II colours: white in play, blue while the ghosts are blue, a flash in the ghost's colour when one is eaten or catches you, and the DualSense's player LEDs show your lives. Off / Low / Medium / High under Pause menu > Controls.
 * **Achievements:** the 22 achievements (190 points) of the RetroAchievements set for this game, checked by the program. They are kept on your computer only; nothing is sent anywhere.
 * Your settings are kept between runs.

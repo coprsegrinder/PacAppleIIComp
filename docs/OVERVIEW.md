@@ -47,7 +47,7 @@ All of it is optional and none of it changes the game's rules. Details and how e
 * **Colour:** the original's colour (solid colour for the every-second-dot patterns) or **Native Black & White**, a green-phosphor monitor with the half-dot positions of the real thing.
 * **CRT filter:** scanlines, softness, transition, glow, colour blend, curvature, afterglow, brightness and contrast, with presets.
 * **Controls:** keyboard, Xbox (XInput, in theory only), DualShock 4 and DualSense (USB or Bluetooth). Controllers steer through the original's own paddle routines.
-* **Vibration** (Off / Low / Medium / High) on game events.
+* **Vibration** (Off / Light / Heavy) on game events; the light bar of a PlayStation pad is Off / On.
 * **Light bar** on the DualShock 4 and DualSense, **in the Apple II screen's own colours**: white in play (Pac-Man is white), blue while the ghosts are blue, a flash in the ghost's colour (orange, violet, white, green) when one is eaten or catches Pac-Man; the DualSense's player LEDs show the lives.
 * **Achievements:** the 22 achievements (190 points) of the RetroAchievements set for this game, checked locally; nothing is sent anywhere.
 * Settings are kept between runs.
