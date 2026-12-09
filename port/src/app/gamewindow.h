@@ -84,6 +84,7 @@ public:
     int scale() const noexcept { return scale_; }
     bool fullscreen() const noexcept { return fullscreen_; }
     bool muted() const noexcept { return muted_; }
+    int volumeForGameThread() const noexcept { return volume_.load(); }   // any thread: tenths
     int effectiveScale() const noexcept;               // the scale actually drawn (largest whole number that fits when in full screen)
     bool setScale(int scale);                          // 1..8; applies at once in windowed mode, remembered in full screen
     // Windowed mode (TASK-034-2): the window can be resized freely; the picture keeps its 280:192 shape, whole-number scale, centred, bars around it (display_layout.h).
@@ -189,6 +190,8 @@ private:
     void menuAction(PauseMenu::Action a);
     void menuChanged();                                // repaint, and tell the other threads
     bool menuKey(unsigned vk);                         // true if the menu used the key
+    void toggleMute();                                 // F9 and the Sound page; saved
+    void stepVolume(int dir);
     void pauseByItself();                              // opens the pause menu without being asked (only while a game runs)
     bool pictureCoords(LPARAM lp, int& px, int& py) const;   // client position -> picture pixel; false outside the picture
     struct Snap {
@@ -300,6 +303,7 @@ private:
     std::deque<PadPress> padQueue_;                // (guarded by mutex_)
     std::int64_t padRepeatAtMs_[4] = {0, 0, 0, 0};   // the menu's key repeat for up / down / left / right
     bool muted_ = false;
+    std::atomic<int> volume_{10};
     unsigned refreshHz_ = 60;
     std::unique_ptr<D3dRenderer> d3d_;
     WINDOWPLACEMENT saved_{};

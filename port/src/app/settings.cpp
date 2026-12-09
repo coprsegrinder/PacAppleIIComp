@@ -101,6 +101,8 @@ std::string SettingsStore::format(const Settings& s) {
     o << "vibration=" << vibrationKey(s.vibration) << "\n";
     o << "lightbar=" << lightbarKey(s.lightbar) << "\n";
     o << "pause_on_focus_loss=" << (s.pauseWhenLeft ? "on" : "off") << "\n";
+    o << "volume=" << s.volume * 10 << "\n";
+    o << "mute=" << (s.mute ? "on" : "off") << "\n";
     for (int i = 0; i < kCrtOptionCount; ++i) o << crtOptionKey(static_cast<CrtOption>(i)) << "=" << crtGet(s.crt, static_cast<CrtOption>(i)) << "\n";
     if (s.desktopScale != 0 || s.desktopX != 0.0f || s.desktopY != 0.0f) {
         char buf[64];
@@ -145,6 +147,11 @@ Settings SettingsStore::parse(const std::string& text) {
             if (parseVibration(value, vl)) s.vibration = vl;
         } else if (key == "pause_on_focus_loss") {
             if (value == "on" || value == "off") s.pauseWhenLeft = value == "on";
+        } else if (key == "volume") {   // 0 to 100 in steps of 10; anything else keeps the default
+            for (int v = 0; v <= 10; ++v)
+                if (value == std::to_string(v * 10)) s.volume = v;
+        } else if (key == "mute") {
+            if (value == "on" || value == "off") s.mute = value == "on";
         } else if (key == "lightbar") {
             LightbarLevel ll;
             if (parseLightbar(value, ll)) s.lightbar = ll;

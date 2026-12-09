@@ -16,15 +16,17 @@ namespace pacman::app {
 
 class PauseMenu {
 public:
-    enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm };
+    enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm, Sound };
     enum class Key { Up, Down, Left, Right, Select, Back };
-    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft };
+    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, NextVolume, PreviousVolume, ToggleMute };
     struct Point { int x, y; };
     // What the pages show (the program's present state).
     struct View {
         DisplayMode displayMode = DisplayMode::Borderless;
         bool borders = true;
         bool pauseWhenLeft = true;
+        int volume = 10;   // tenths
+        bool mute = false;
         Background background = Background::Black;
         ColourMode colourMode = ColourMode::Original;
         VibrationLevel vibration = VibrationLevel::Medium;

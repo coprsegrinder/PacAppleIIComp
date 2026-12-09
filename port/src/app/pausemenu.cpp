@@ -137,7 +137,8 @@ void PauseMenu::renderToast(const core::CharacterRom& rom, int achievement, std:
 
 int PauseMenu::itemCount() const noexcept {
     switch (page_) {
-    case Page::Main: return 5;       // Resume, Graphics Settings, Controls, Achievements, Quit Game
+    case Page::Main: return 6;       // Resume, Graphics Settings, Controls, Achievements, Sound, Quit Game
+    case Page::Sound: return 3;      // Volume, Mute, Back
     case Page::Achievements: return kAchievementEntries;   // the 22 achievements, Credits, Reset Progress, Back
     case Page::Credits: return 1;    // Back
     case Page::ResetConfirm: return 2;   // Confirm, Cancel
@@ -151,7 +152,7 @@ int PauseMenu::itemCount() const noexcept {
 }
 
 int PauseMenu::rowStep() const noexcept { return (page_ == Page::Graphics || page_ == Page::Crt || page_ == Page::Controls || page_ == Page::Achievements || page_ == Page::Credits) ? 1 : 2; }
-int PauseMenu::firstRow() const noexcept { return page_ == Page::Graphics ? 8 : page_ == Page::Crt ? 6 : 9; }
+int PauseMenu::firstRow() const noexcept { return (page_ == Page::Graphics || page_ == Page::Main) ? 8 : page_ == Page::Crt ? 6 : 9; }
 
 PauseMenu::Action PauseMenu::crtStep(int dir) {
     if (selected_ == 0) return dir > 0 ? Action::NextCrtPreset : Action::PreviousCrtPreset;
@@ -191,6 +192,9 @@ PauseMenu::Action PauseMenu::activate() {
             page_ = Page::Achievements;
             selected_ = 0;
             scroll_ = 0;
+        } else if (selected_ == 4) {
+            page_ = Page::Sound;
+            selected_ = 0;
         } else {
             page_ = Page::Confirm;
             selected_ = 1;   // the safe answer is selected first: Enter twice does not quit by accident
@@ -255,6 +259,12 @@ PauseMenu::Action PauseMenu::activate() {
     case Page::Confirm:
         if (selected_ == 0) return Action::Quit;
         page_ = Page::Main;
+        selected_ = 5;
+        return Action::None;
+    case Page::Sound:
+        if (selected_ == 0) return Action::NextVolume;
+        if (selected_ == 1) return Action::ToggleMute;
+        page_ = Page::Main;
         selected_ = 4;
         return Action::None;
     case Page::Closed: break;
@@ -277,6 +287,8 @@ PauseMenu::Action PauseMenu::key(Key k) {
         if (page_ == Page::Graphics && selected_ == 4) return k == Key::Left ? Action::PreviousColourMode : Action::NextColourMode;
         if (page_ == Page::Graphics && selected_ == 5) return k == Key::Left ? Action::PreviousCrtPreset : Action::NextCrtPreset;
         if (page_ == Page::Graphics && selected_ == 6) return Action::TogglePauseWhenLeft;
+        if (page_ == Page::Sound && selected_ == 0) return k == Key::Left ? Action::PreviousVolume : Action::NextVolume;
+        if (page_ == Page::Sound && selected_ == 1) return Action::ToggleMute;
         if (page_ == Page::Crt) return crtStep(k == Key::Left ? -1 : 1);
         if (page_ == Page::Controls && selected_ == 1) return k == Key::Left ? Action::PreviousVibration : Action::NextVibration;
         if (page_ == Page::Controls && selected_ == 2) return k == Key::Left ? Action::PreviousLightbar : Action::NextLightbar;
@@ -299,7 +311,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
             keepSelectionVisible();
             return Action::None;
         }
-        selected_ = page_ == Page::Graphics ? 1 : page_ == Page::Controls ? 2 : page_ == Page::Achievements ? 3 : 4;   // back to the main page, on the entry that led here
+        selected_ = page_ == Page::Graphics ? 1 : page_ == Page::Controls ? 2 : page_ == Page::Achievements ? 3 : page_ == Page::Sound ? 4 : 5;   // back to the main page, on the entry that led here
         page_ = Page::Main;
         return Action::None;
     }
@@ -370,7 +382,12 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
     std::vector<std::string> items;
     switch (page_) {
     case Page::Main:
-        items = {"RESUME", "GRAPHICS SETTINGS", "CONTROLS", "ACHIEVEMENTS", "QUIT GAME"};
+        items = {"RESUME", "GRAPHICS SETTINGS", "CONTROLS", "ACHIEVEMENTS", "SOUND", "QUIT GAME"};
+        break;
+    case Page::Sound:
+        title = "SOUND";
+        items = {"VOLUME: " + std::to_string(view.volume * 10) + "%", view.mute ? "MUTE: ON" : "MUTE: OFF", "BACK"};
+        hint = "UP DOWN  LEFT RIGHT CHANGE  ESC BACK";
         break;
     case Page::Achievements: {
         int n = 0, pts = 0;
@@ -474,7 +491,7 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
         }
     }
     if (page_ == Page::Graphics && selected_ == 2 && view.displayMode == DisplayMode::Borderless) centred(kBordersNoteRow, "BORDERS APPLY TO WINDOWED MODE", false);   // the entry works, but there is no frame to see in Borderless Fullscreen
-    centred(page_ == Page::Controls ? kHintRow + 1 : kHintRow, hint, false);   // (the Controls page has one more entry: its hint is a row lower)
+    centred((page_ == Page::Controls || page_ == Page::Main) ? kHintRow + 1 : kHintRow, hint, false);   // (these pages reach further down: their hint is a row lower)
     std::vector<std::uint8_t> text;
     core::renderText(screen, rom, false, -1, -1, text);
     for (std::size_t i = 0; i < pixels.size() && i < text.size(); ++i) pixels[i] = text[i] ? 1 : 0;

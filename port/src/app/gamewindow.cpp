@@ -591,6 +591,8 @@ void GameWindow::setDisplayMode(DisplayMode m) {
 void GameWindow::attachSettings(SettingsStore* store, const Settings& initial) {
     store_ = store;
     settings_ = initial;
+    muted_ = muted_ || initial.mute;   // (--mute stays off whatever the file says)
+    volume_ = initial.volume;
     wantedMode_ = initial.displayMode;
     background_ = initial.background;
     colour_ = initial.colourMode;
@@ -693,7 +695,7 @@ bool GameWindow::handleHotkey(unsigned vk, bool ctrl, bool alt) {
         return true;
     }
     if (vk == VK_F9) {
-        muted_ = !muted_;
+        toggleMute();
         return true;
     }
     return false;
@@ -752,6 +754,8 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
         view.displayMode = mode_;
         view.borders = borders_;
         view.pauseWhenLeft = settings_.pauseWhenLeft;
+        view.volume = volume_.load();
+        view.mute = muted_;
         view.background = background_;
         view.colourMode = colour_;
         view.vibration = vibrationAtomic_.load();
@@ -817,6 +821,9 @@ void GameWindow::menuAction(PauseMenu::Action a) {
         settings_.pauseWhenLeft = !settings_.pauseWhenLeft;
         saveSettings();
         break;
+    case PauseMenu::Action::NextVolume: stepVolume(1); break;
+    case PauseMenu::Action::PreviousVolume: stepVolume(-1); break;
+    case PauseMenu::Action::ToggleMute: toggleMute(); break;
     case PauseMenu::Action::NextDisplayMode:
     case PauseMenu::Action::PreviousDisplayMode:   // two modes: next and previous are the same
         setDisplayMode(mode_ == DisplayMode::Windowed ? DisplayMode::Borderless : DisplayMode::Windowed);
@@ -841,6 +848,18 @@ void GameWindow::menuAction(PauseMenu::Action a) {
     case PauseMenu::Action::None: break;
     }
     menuChanged();
+}
+
+void GameWindow::toggleMute() {
+    muted_ = !muted_;
+    settings_.mute = muted_;
+    saveSettings();
+}
+
+void GameWindow::stepVolume(int dir) {   // 0 to 100 % in tenths, going round at the ends like the other entries
+    volume_ = (volume_.load() + (dir < 0 ? 10 : 1)) % 11;
+    settings_.volume = volume_.load();
+    saveSettings();
 }
 
 void GameWindow::pauseByItself() {

@@ -29,6 +29,7 @@ public:
     void pause();                        // silence; what is queued and where the sounds stand is kept exactly
     void resume();                       // continues from the very sample where it stopped (the device's last 20 ms are the only part that still plays out)
     void stop();                         // drop everything not yet handed to the device (mute)
+    void setVolume(int tenths) noexcept { gain_ = tenths >= 10 ? 256 : tenths <= 0 ? 0 : 256 * tenths * tenths / 100; }   // squared: the steps sound about even
 
 private:
     void run(int sampleRate);            // the mixer thread: sets up WASAPI, then keeps the device buffer full
@@ -36,6 +37,7 @@ private:
     std::atomic<bool> running_{false};   // the device is open and the thread runs
     std::atomic<bool> quit_{false};
     std::atomic<bool> paused_{false};
+    std::atomic<int> gain_{256};         // 256 = unchanged
     int rate_ = 0;
     std::mutex mutex_;
     std::vector<std::int32_t> pending_;  // mix of the samples not yet handed to the device; pending_[readPos_] is at position base_

@@ -286,6 +286,7 @@ struct SoundPlayer {
     void playNow(core::SoundId id) {   // no gap: the death animation schedules its steps itself
         if (ready && !pcm[static_cast<std::size_t>(id)].samples.empty()) audio.play(pcm[static_cast<std::size_t>(id)]);
     }
+    void setVolume(int tenths) { audio.setVolume(tenths); }
     void stop() {
         if (ready) audio.stop();
     }
@@ -422,6 +423,7 @@ bool runGame(core::GameDriver& drv, const datapack::Pack& pack, app::GameWindow&
     window.setPage(drv.page());
     // the intro jingle starts a game (before the first tick, docs/SOUND.md section 6); the game stands still for its 5 s
     const int jingleExtra = drv.core().jinglePollExtra();   // (0 with the keyboard)
+    sounds.setVolume(window.volumeForGameThread());
     if (drv.core().input().soundOn() && !window.muted()) sounds.playJingle(jingleExtra);
     budget = -(core::soundFreezeCycles(core::SoundId::Jingle, jingleExtra) + core::kReadyPauseCycles + drv.core().lifeStartCycles());   // the jingle, then the READY wait (033-2)
     while (!quit.load() && window.ok()) {
@@ -447,6 +449,7 @@ bool runGame(core::GameDriver& drv, const datapack::Pack& pack, app::GameWindow&
                 window.setPage(drv.page());
             }
         }
+        sounds.setVolume(window.volumeForGameThread());   // (the Sound page may have changed it)
         if (seqActive) {   // the death animation (033-3): steps at oracle times; keys stay queued, the original does not read them meanwhile
             seqTime += budget;
             budget = 0;

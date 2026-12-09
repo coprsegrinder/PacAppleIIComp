@@ -42,12 +42,14 @@ After TASK-020, 9,147 of the 10,456 static code bytes (87.5%) have run; 1,309 by
 
 **Update 2026-11-03 (033-4e2):** the hidden menu is ported and checked against the oracle: see docs/M8_PLAN.md (033-4e2 result) for the rank rules (one character: low nibble unless 0; two: nibble x 10 + nibble, below 22) and the cartoon numbers (1, 2, anything else = 3).
 
-Port hotkeys (not game keys): F11 or Alt+Enter = full screen; F8 = title bar and frame on/off (windowed mode); Ctrl+Plus / Ctrl+Minus = window one whole-number scale larger/smaller; F9 = mute. In the borderless window, drag the picture to move it and drag the edges to resize it.
+Port hotkeys (not game keys): F11 or Alt+Enter = full screen; F8 = title bar and frame on/off (windowed mode); Ctrl+Plus / Ctrl+Minus = window one whole-number scale larger/smaller; F9 = mute (saved). In the borderless window, drag the picture to move it and drag the edges to resize it.
 
 **Esc = pause menu (TASK-034-3):** the original Esc pause (wait for any key) is replaced. Esc opens the menu (Resume / Graphics Settings / Quit Game); Up/Down + Enter or the mouse choose; Esc goes back/closes. The game stands still while it is open.
 
 **Display mode (TASK-034-4):** pause menu (Esc) > Graphics Settings > Display Mode (Enter or Right = next, Left = previous): Fullscreen, Borderless Fullscreen (default), Windowed. F11 / Alt+Enter switch between the window and the full screen mode last used. The choice, the window size and place and the window frame setting are remembered in %LOCALAPPDATA%\PacmanAppleIIPort\settings.ini.
 **Display mode (corrected):** only two modes exist: Borderless Fullscreen (default) and Windowed (pause menu > Graphics Settings > Display Mode, or F11 / Alt+Enter). The exclusive "Fullscreen" mode was removed.
+**Sound (2026-12-09):** pause menu > SOUND: VOLUME (Left / Right, 0 to 100 %) and MUTE. Both are saved. Ctrl-S remains the original game's own sound switch and is not saved.
+
 **Automatic pause (2026-12-09):** the pause menu opens by itself when another program comes to the front (pause menu > Graphics Settings > PAUSE WHEN LEFT: On / Off, on by default) and when the controller is pulled out. Only while a game is running.
 
 **Controllers (Controls section, 2026-11-05):** see docs/MODERNIZATION.md. Keyboard: A / Z / arrow keys move, Space starts, Esc opens the pause menu (Controls page lists everything per device). XInput: D-pad or left stick, A = confirm / start, B = back, Start = menu. DualShock 4 and DualSense: D-pad or left stick, cross = confirm / start, circle = back, Options = menu.

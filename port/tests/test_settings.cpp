@@ -135,4 +135,11 @@ TEST(pause_when_left_is_on_by_default_and_kept) {
     s.pauseWhenLeft = false;
     CHECK(!SettingsStore::parse(SettingsStore::format(s)).pauseWhenLeft);
     CHECK(SettingsStore::parse("pause_on_focus_loss=maybe\n").pauseWhenLeft);
+    CHECK(s.volume == 10 && !s.mute);
+    s.volume = 3;
+    s.mute = true;
+    const auto back = SettingsStore::parse(SettingsStore::format(s));
+    CHECK(back.volume == 3 && back.mute);
+    const auto bad = SettingsStore::parse("volume=55\nmute=loud\n");
+    CHECK(bad.volume == 10 && !bad.mute);
 }

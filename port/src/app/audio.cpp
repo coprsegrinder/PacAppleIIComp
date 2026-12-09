@@ -97,7 +97,8 @@ void AudioOutput::run(int sampleRate) {
         {
             std::lock_guard<std::mutex> lock(mutex_);
             const std::size_t n = paused_.load() ? 0 : std::min<std::size_t>(pending_.size() - readPos_, room);   // paused: silence, nothing consumed
-            for (std::size_t i = 0; i < n; ++i) out[i] = static_cast<std::int16_t>(std::max<std::int32_t>(-32767, std::min<std::int32_t>(32767, pending_[readPos_ + i])));
+            const std::int32_t gain = gain_.load();
+            for (std::size_t i = 0; i < n; ++i) out[i] = static_cast<std::int16_t>(std::max<std::int32_t>(-32767, std::min<std::int32_t>(32767, pending_[readPos_ + i])) * gain / 256);
             for (std::size_t i = n; i < room; ++i) out[i] = 0;
             readPos_ += n;
             if (!paused_.load() && readPos_ == pending_.size()) {

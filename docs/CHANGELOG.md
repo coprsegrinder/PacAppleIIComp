@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-09
+* Sound: pause menu > SOUND with VOLUME (0 to 100 % in tenths, 100 by default) and MUTE. F9 is the same mute and it is now saved (settings keys `volume`, `mute`).
 * Automatic pause: the pause menu opens when another program comes to the front (Graphics Settings > PAUSE WHEN LEFT, on by default, settings key `pause_on_focus_loss`) and when the controller is pulled out. Only while a game is running.
 
 ## 2026-11-10
