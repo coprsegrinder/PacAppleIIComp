@@ -148,7 +148,7 @@ int PauseMenu::itemCount() const noexcept {
     case Page::Achievements: return kAchievementEntries;   // the 22 achievements, Credits, Reset Progress, Back
     case Page::Credits: return 1;    // Back
     case Page::ResetConfirm: return 2;   // Confirm, Cancel
-    case Page::Controls: return 5;   // Device, Vibration, Light Bar, Change Keys, Back
+    case Page::Controls: return 5;   // Device, Change Bindings, Vibration, Light Bar, Back (the order of every port)
     case Page::Keys: return 6;       // Up, Down, Left, Right, Reset Keys, Back
     case Page::Graphics: return 8;   // Display Mode, Resolution, Window Borders, Background, Colour Mode, CRT Filter, Pause When Left, Back
     case Page::Crt: return 11;       // Preset, the nine options, Back
@@ -238,9 +238,10 @@ PauseMenu::Action PauseMenu::activate() {
             controlsDevice_ = (controlsDevice_ + 1) % kControlDevices;
             return Action::None;
         }
-        if (selected_ == 1) return Action::NextVibration;
-        if (selected_ == 2) return Action::NextLightbar;
-        if (selected_ == 3) {   // Change keys
+        if (selected_ == 2) return Action::NextVibration;
+        if (selected_ == 3) return Action::NextLightbar;
+        if (selected_ == 1) {   // Change bindings: the keyboard only (a pad's buttons are fixed)
+            if (controlsDevice_ != 0) return Action::None;
             page_ = Page::Keys;
             selected_ = 0;
             slot_ = 0;
@@ -261,7 +262,7 @@ PauseMenu::Action PauseMenu::activate() {
             return Action::ResetKeys;
         }
         page_ = Page::Controls;
-        selected_ = 3;
+        selected_ = 1;
         note_.clear();
         return Action::None;
     case Page::Achievements:
@@ -337,8 +338,16 @@ PauseMenu::Action PauseMenu::key(Key k) {
     }
     const int n = itemCount();
     switch (k) {
-    case Key::Up: selected_ = (selected_ + n - 1) % n; keepSelectionVisible(); return Action::None;
-    case Key::Down: selected_ = (selected_ + 1) % n; keepSelectionVisible(); return Action::None;
+    case Key::Up:
+        selected_ = (selected_ + n - 1) % n;
+        if (page_ == Page::Controls && selected_ == 1 && controlsDevice_ != 0) selected_ = 0;   // Change bindings is greyed on a pad: skipped
+        keepSelectionVisible();
+        return Action::None;
+    case Key::Down:
+        selected_ = (selected_ + 1) % n;
+        if (page_ == Page::Controls && selected_ == 1 && controlsDevice_ != 0) selected_ = 2;
+        keepSelectionVisible();
+        return Action::None;
     case Key::Left:
     case Key::Right:   // on the graphics page the entries are settings: left and right change them
         if (page_ == Page::Graphics && selected_ == 0) return k == Key::Left ? Action::PreviousDisplayMode : Action::NextDisplayMode;
@@ -351,8 +360,8 @@ PauseMenu::Action PauseMenu::key(Key k) {
         if (page_ == Page::Sound && selected_ == 0) return k == Key::Left ? Action::PreviousVolume : Action::NextVolume;
         if (page_ == Page::Sound && selected_ == 1) return Action::ToggleMute;
         if (page_ == Page::Crt) return crtStep(k == Key::Left ? -1 : 1);
-        if (page_ == Page::Controls && selected_ == 1) return k == Key::Left ? Action::PreviousVibration : Action::NextVibration;
-        if (page_ == Page::Controls && selected_ == 2) return k == Key::Left ? Action::PreviousLightbar : Action::NextLightbar;
+        if (page_ == Page::Controls && selected_ == 2) return k == Key::Left ? Action::PreviousVibration : Action::NextVibration;
+        if (page_ == Page::Controls && selected_ == 3) return k == Key::Left ? Action::PreviousLightbar : Action::NextLightbar;
         if (page_ == Page::Keys && selected_ < kDirs) slot_ = 1 - slot_;
         if (page_ == Page::Controls && selected_ == 0) controlsDevice_ = (controlsDevice_ + kControlDevices + (k == Key::Left ? -1 : 1)) % kControlDevices;
         return Action::None;
@@ -375,7 +384,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
         }
         if (page_ == Page::Keys) {   // back to the controls page, on Change Keys
             page_ = Page::Controls;
-            selected_ = 3;
+            selected_ = 1;
             note_.clear();
             return Action::None;
         }
@@ -495,7 +504,7 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
         break;
     case Page::Controls:
         title = "CONTROLS";
-        items = {std::string("DEVICE: < ") + controlDeviceName(controlsDevice_) + " >", std::string("VIBRATION: ") + vibrationLabel(view.vibration), std::string("LIGHT BAR: ") + lightbarLabel(view.lightbar), "CHANGE KEYS", "BACK"};
+        items = {std::string("DEVICE: < ") + controlDeviceName(controlsDevice_) + " >", controlsDevice_ == 0 ? "CHANGE BINDINGS" : "CHANGE BINDINGS: KEYBOARD ONLY", std::string("VIBRATION: ") + vibrationLabel(view.vibration), std::string("LIGHT BAR: ") + lightbarLabel(view.lightbar), "BACK"};
         hint = "UP DOWN  LEFT RIGHT CHANGE  ESC BACK";
         break;
     case Page::Graphics:

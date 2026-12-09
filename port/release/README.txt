@@ -31,7 +31,7 @@ CONTROLS  (Pause menu > Controls shows them for the device you are using)
   Mute                 F9
   Full screen          F11 or Alt+Enter
 
-The arrow keys can be changed: Pause menu > Controls > Change Keys gives each direction two keys of your choice (A, Z, Ctrl-H and Ctrl-U are the game's own keys and always work).
+The arrow keys can be changed: Pause menu > Controls > Change Bindings gives each direction two keys of your choice (A, Z, Ctrl-H and Ctrl-U are the game's own keys and always work).
 
 The first screen asks how you want to play: Space for the keyboard, or the confirm button of a
 controller that is plugged in (the screen names it: X or A). Controllers are found automatically,

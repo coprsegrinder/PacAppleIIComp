@@ -862,9 +862,11 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 5);
     m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 6);
+    m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 0);
     m.key(PauseMenu::Key::Up);
-    CHECK(m.selected() == 5);
+    CHECK(m.selected() == 6);
     // Resume closes it
     m.show();
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::Resume && !m.open());
@@ -924,22 +926,28 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     CHECK(m.controlsDevice() == 1);
     m.key(PauseMenu::Key::Select);   // Enter on the device entry also goes on to the next one
     CHECK(m.controlsDevice() == 2);
-    // the Vibration entry: Left / Right / Enter change it
+    // the Vibration entry: Left / Right / Enter change it (a pad is shown here, so Down skips the greyed Change Bindings)
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextVibration && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousVibration && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextVibration);
+    CHECK(m.selected() == 2 && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextVibration && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousVibration && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextVibration);
     CHECK(m.controlsDevice() == 2);   // (the device is not touched)
     // the Light Bar entry: Left / Right / Enter change it
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 2 && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextLightbar && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousLightbar && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextLightbar);
+    CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextLightbar && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousLightbar && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextLightbar);
     CHECK(m.controlsDevice() == 2);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2);
     m.key(PauseMenu::Key::Select);
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Keys && m.itemCount() == 6 && m.selected() == 0);   // Change Keys opens its page
-    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls && m.selected() == 3);   // Back from it: on Change Keys
+    CHECK(m.controlsDevice() != 0 && m.selected() == 4);   // a pad is shown: Down skipped the greyed Change Bindings (2, 3, 4)
+    m.key(PauseMenu::Key::Up); m.key(PauseMenu::Key::Up); m.key(PauseMenu::Key::Up);   // 3, 2, then past the greyed row to the device
+    CHECK(m.selected() == 0);
+    for (int i = 0; i < 3 && m.controlsDevice() != 0; ++i) m.key(PauseMenu::Key::Left);   // back to the keyboard
+    CHECK(m.controlsDevice() == 0);
     m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Keys && m.itemCount() == 6 && m.selected() == 0);   // Change Bindings opens its page
+    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls && m.selected() == 1);   // Back from it: on Change Bindings
+    m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 4 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2);   // Back entry
     // Achievements: a list of 22 followed by Credits, Reset Progress and Back; it scrolls with the selection
     m.key(PauseMenu::Key::Down);
@@ -1034,8 +1042,8 @@ TEST(pause_menu_mouse_selects_on_hover_activates_on_click_and_ignores_the_rest) 
     CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
     CHECK(m.pointerClick(mainItem(2).x, mainItem(2).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls);   // Controls by mouse, and its two entries
     CHECK(m.pointerClick(m.itemCenter(0).x, m.itemCenter(0).y) == PauseMenu::Action::None && m.controlsDevice() == 1);
-    CHECK(m.pointerClick(m.itemCenter(1).x, m.itemCenter(1).y) == PauseMenu::Action::NextVibration && m.page() == PauseMenu::Page::Controls);   // the Vibration entry by mouse
-    CHECK(m.pointerClick(m.itemCenter(2).x, m.itemCenter(2).y) == PauseMenu::Action::NextLightbar && m.page() == PauseMenu::Page::Controls);   // the Light Bar entry by mouse
+    CHECK(m.pointerClick(m.itemCenter(2).x, m.itemCenter(2).y) == PauseMenu::Action::NextVibration && m.page() == PauseMenu::Page::Controls);   // the Vibration entry by mouse
+    CHECK(m.pointerClick(m.itemCenter(3).x, m.itemCenter(3).y) == PauseMenu::Action::NextLightbar && m.page() == PauseMenu::Page::Controls);   // the Light Bar entry by mouse
     CHECK(m.pointerClick(m.itemCenter(4).x, m.itemCenter(4).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
     // the Achievements page by mouse: the first rows are on the screen, the rows scrolled out are not there to click
     CHECK(m.pointerClick(mainItem(3).x, mainItem(3).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Achievements);
@@ -5246,8 +5254,9 @@ TEST(change_keys_page_binds_two_keys_for_each_direction) {
     m.show();
     m.key(PauseMenu::Key::Down); m.key(PauseMenu::Key::Down);   // Controls
     m.key(PauseMenu::Key::Select);
-    for (int i = 0; i < 3; ++i) m.key(PauseMenu::Key::Down);
-    m.key(PauseMenu::Key::Select);   // Change Keys
+    while (m.controlsDevice() != 0) m.key(PauseMenu::Key::Right);   // the keyboard
+    m.key(PauseMenu::Key::Down);
+    m.key(PauseMenu::Key::Select);   // Change Bindings
     CHECK(m.page() == PauseMenu::Page::Keys && !m.capturing() && m.keySlot() == 0);
     m.key(PauseMenu::Key::Right);
     CHECK(m.keySlot() == 1);
