@@ -18,7 +18,7 @@ Last updated 2026-11-05. The game is complete and playable; this note lists what
 * Games for two to five players are started from the keyboard (a controller starts a one-player game, or any number through the D-pad choice on the players prompt).
 * **Original Colour** fills the unlit dot between two lit dots of the same colour (the way a colour display shows the game's every-second-dot patterns). That is a display choice, not the exact dot picture; the exact dots are what Native Black & White shows.
 * The colour model is the usual Apple II hi-res one (violet/green, blue/orange, white); AppleWin's extra NTSC blur and the half-dot shift of palette-1 dots in colour are not reproduced.
-* The FPS options (30 to Unlimited with smooth motion) were built, found to need approximations of the original's picture, and **removed**; the picture rate is the original's (60.05 a second). The code of the smooth motion and its pacing remains in the source, unreachable from the menu (`app/motion.h`, `app/pacing.h`), with its tests.
+* The FPS options (30 to Unlimited with smooth motion) were built, found to need approximations of the original's picture, and **removed**; the picture rate is the original's (60.05 a second). The code of the smooth motion and its pacing remains in the source, unreachable from the menu (`app/fpsmode.h`, `app/motion.h`, `app/pacing.h`), with its tests. This is final (confirmed by the owner on 2026-12-09), not a gap to be filled.
 * The data pack's integrity uses unkeyed hashes: it detects accidents, not deliberate edits.
 
 ## Repository and release
