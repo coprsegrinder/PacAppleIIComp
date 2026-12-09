@@ -143,7 +143,7 @@ void PauseMenu::renderToast(const core::CharacterRom& rom, int achievement, std:
 
 int PauseMenu::itemCount() const noexcept {
     switch (page_) {
-    case Page::Main: return 7;       // Resume, Graphics Options, Sound, Controls, Achievements, Restore Defaults, Quit Game
+    case Page::Main: return 8;       // Resume, New Game, Graphics Options, Sound, Controls, Achievements, Restore Defaults, Quit Game
     case Page::Sound: return 3;      // Volume, Mute, Back
     case Page::Achievements: return kAchievementEntries;   // the 22 achievements, Credits, Reset Progress, Back
     case Page::Credits: return 1;    // Back
@@ -153,13 +153,14 @@ int PauseMenu::itemCount() const noexcept {
     case Page::Graphics: return 8;   // Display Mode, Resolution, Window Borders, Background, Colour Mode, CRT Filter, Pause When Left, Back
     case Page::Crt: return 11;       // Preset, the nine options, Back
     case Page::Confirm: return 2;    // Confirm, Cancel
+    case Page::NewGameConfirm: return 2;   // No, Yes
     case Page::RestoreConfirm: return 2;   // Confirm, Cancel
     case Page::Closed: break;
     }
     return 0;
 }
 
-int PauseMenu::rowStep() const noexcept { return (page_ == Page::Graphics || page_ == Page::Crt || page_ == Page::Controls || page_ == Page::Keys || page_ == Page::Achievements || page_ == Page::Credits) ? 1 : 2; }
+int PauseMenu::rowStep() const noexcept { return (page_ == Page::Main || page_ == Page::Graphics || page_ == Page::Crt || page_ == Page::Controls || page_ == Page::Keys || page_ == Page::Achievements || page_ == Page::Credits) ? 1 : 2; }
 int PauseMenu::firstRow() const noexcept { return page_ == Page::Graphics ? 8 : (page_ == Page::Crt || page_ == Page::Main) ? 6 : 9; }
 
 PauseMenu::Action PauseMenu::crtStep(int dir) {
@@ -190,20 +191,23 @@ PauseMenu::Action PauseMenu::activate() {
             return Action::Resume;
         }
         if (selected_ == 1) {
+            page_ = Page::NewGameConfirm;
+            selected_ = 0;   // NO is first and selected: Enter twice does not throw the game away by accident
+        } else if (selected_ == 2) {
             page_ = Page::Graphics;
             selected_ = 0;
-        } else if (selected_ == 2) {
+        } else if (selected_ == 3) {
             page_ = Page::Sound;
             selected_ = 0;
-        } else if (selected_ == 3) {
+        } else if (selected_ == 4) {
             page_ = Page::Controls;
             selected_ = 0;
             controlsDevice_ = inUseDevice_;
-        } else if (selected_ == 4) {
+        } else if (selected_ == 5) {
             page_ = Page::Achievements;
             selected_ = 0;
             scroll_ = 0;
-        } else if (selected_ == 5) {
+        } else if (selected_ == 6) {
             page_ = Page::RestoreConfirm;
             selected_ = 0;   // NO is first and selected: Enter twice does not restore by accident
         } else {
@@ -224,7 +228,7 @@ PauseMenu::Action PauseMenu::activate() {
         }
         if (selected_ == 6) return Action::TogglePauseWhenLeft;
         page_ = Page::Main;
-        selected_ = 1;
+        selected_ = 2;
         return Action::None;
     case Page::Crt:
         if (selected_ == kCrtOptionCount + 1) {
@@ -249,7 +253,7 @@ PauseMenu::Action PauseMenu::activate() {
             return Action::None;
         }
         page_ = Page::Main;
-        selected_ = 3;
+        selected_ = 4;
         return Action::None;
     case Page::Keys:
         if (selected_ < kDirs) {
@@ -274,7 +278,7 @@ PauseMenu::Action PauseMenu::activate() {
             selected_ = 0;
         } else if (selected_ == kAchievementEntries - 1) {   // Back
             page_ = Page::Main;
-            selected_ = 4;
+            selected_ = 5;
         }
         return Action::None;
     case Page::Credits:
@@ -292,19 +296,27 @@ PauseMenu::Action PauseMenu::activate() {
     case Page::Confirm:
         if (selected_ == 1) return Action::Quit;
         page_ = Page::Main;
-        selected_ = 6;
+        selected_ = 7;
+        return Action::None;
+    case Page::NewGameConfirm:
+        if (selected_ == 1) {   // the game in progress is thrown away: the program goes back to its menus
+            hide();
+            return Action::NewGame;
+        }
+        page_ = Page::Main;
+        selected_ = 1;
         return Action::None;
     case Page::RestoreConfirm: {
         const bool restore = selected_ == 1;
         page_ = Page::Main;
-        selected_ = 5;
+        selected_ = 6;
         return restore ? Action::RestoreDefaults : Action::None;
     }
     case Page::Sound:
         if (selected_ == 0) return Action::NextVolume;
         if (selected_ == 1) return Action::ToggleMute;
         page_ = Page::Main;
-        selected_ = 2;
+        selected_ = 3;
         return Action::None;
     case Page::Closed: break;
     }
@@ -388,7 +400,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
             note_.clear();
             return Action::None;
         }
-        selected_ = page_ == Page::Graphics ? 1 : page_ == Page::Sound ? 2 : page_ == Page::Controls ? 3 : page_ == Page::Achievements ? 4 : page_ == Page::RestoreConfirm ? 5 : 6;   // back to the main page, on the entry that led here
+        selected_ = page_ == Page::NewGameConfirm ? 1 : page_ == Page::Graphics ? 2 : page_ == Page::Sound ? 3 : page_ == Page::Controls ? 4 : page_ == Page::Achievements ? 5 : page_ == Page::RestoreConfirm ? 6 : 7;   // back to the main page, on the entry that led here
         page_ = Page::Main;
         return Action::None;
     }
@@ -459,7 +471,7 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
     std::vector<std::string> items;
     switch (page_) {
     case Page::Main:
-        items = {"RESUME", "GRAPHICS OPTIONS", "SOUND", "CONTROLS", "ACHIEVEMENTS", "RESTORE DEFAULTS", "QUIT GAME"};
+        items = {"RESUME", "NEW GAME", "GRAPHICS OPTIONS", "SOUND", "CONTROLS", "ACHIEVEMENTS", "RESTORE DEFAULTS", "QUIT GAME"};
         break;
     case Page::Sound:
         title = "SOUND";
@@ -528,6 +540,11 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
     case Page::Confirm:
         title = "QUIT GAME?";
         note = "THE GAME WILL CLOSE";
+        items = {"NO", "YES"};
+        break;
+    case Page::NewGameConfirm:
+        title = "NEW GAME?";
+        note = "THE GAME IN PROGRESS IS LOST";
         items = {"NO", "YES"};
         break;
     case Page::RestoreConfirm:

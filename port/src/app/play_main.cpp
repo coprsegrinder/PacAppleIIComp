@@ -432,6 +432,7 @@ bool runGame(core::GameDriver& drv, const datapack::Pack& pack, app::GameWindow&
             window.close();
             return false;
         }
+        if (window.takeNewGameRequest()) return true;   // New Game: this game ends, the menus come again (the achievements of the session stay)
         if (gate.update(window.menuOpen(), now, clock)) {
             app::preciseSleepMs(5);
             continue;

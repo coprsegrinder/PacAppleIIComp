@@ -817,6 +817,7 @@ void GameWindow::menuChanged() {
 void GameWindow::menuAction(PauseMenu::Action a) {
     switch (a) {
     case PauseMenu::Action::Resume: break;   // the menu hid itself
+    case PauseMenu::Action::NewGame: newGameRequest_.store(true); break;   // the menu hid itself; the game thread ends the game
     case PauseMenu::Action::ToggleBorders: setBorders(!borders_); break;
     case PauseMenu::Action::TogglePauseWhenLeft:
         settings_.pauseWhenLeft = !settings_.pauseWhenLeft;
