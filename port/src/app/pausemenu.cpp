@@ -142,7 +142,7 @@ int PauseMenu::itemCount() const noexcept {
     case Page::Credits: return 1;    // Back
     case Page::ResetConfirm: return 2;   // Confirm, Cancel
     case Page::Controls: return 4;   // Device, Vibration, Light Bar, Back
-    case Page::Graphics: return 7;   // Display Mode, Resolution, Window Borders, Background, Colour Mode, CRT Filter, Back
+    case Page::Graphics: return 8;   // Display Mode, Resolution, Window Borders, Background, Colour Mode, CRT Filter, Pause When Left, Back
     case Page::Crt: return 11;       // Preset, the nine options, Back
     case Page::Confirm: return 2;    // Confirm, Cancel
     case Page::Closed: break;
@@ -207,6 +207,7 @@ PauseMenu::Action PauseMenu::activate() {
             selected_ = 0;
             return Action::None;
         }
+        if (selected_ == 6) return Action::TogglePauseWhenLeft;
         page_ = Page::Main;
         selected_ = 1;
         return Action::None;
@@ -275,6 +276,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
         if (page_ == Page::Graphics && selected_ == 3) return k == Key::Left ? Action::PreviousBackground : Action::NextBackground;
         if (page_ == Page::Graphics && selected_ == 4) return k == Key::Left ? Action::PreviousColourMode : Action::NextColourMode;
         if (page_ == Page::Graphics && selected_ == 5) return k == Key::Left ? Action::PreviousCrtPreset : Action::NextCrtPreset;
+        if (page_ == Page::Graphics && selected_ == 6) return Action::TogglePauseWhenLeft;
         if (page_ == Page::Crt) return crtStep(k == Key::Left ? -1 : 1);
         if (page_ == Page::Controls && selected_ == 1) return k == Key::Left ? Action::PreviousVibration : Action::NextVibration;
         if (page_ == Page::Controls && selected_ == 2) return k == Key::Left ? Action::PreviousLightbar : Action::NextLightbar;
@@ -400,7 +402,8 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
         title = "GRAPHICS SETTINGS";
         items = {std::string("DISPLAY MODE: ") + displayModeLabel(view.displayMode), "RESOLUTION: " + view.resolution, view.borders ? "WINDOW BORDERS: ON" : "WINDOW BORDERS: OFF", std::string("BACKGROUND: ") + backgroundLabel(view.background),
                  std::string("COLOUR MODE: ") + colourModeLabel(view.colourMode),
-                 std::string("CRT FILTER: ") + crtPresetLabel(crtPresetOf(view.crt)) + " >", "BACK"};
+                 std::string("CRT FILTER: ") + crtPresetLabel(crtPresetOf(view.crt)) + " >",
+                 view.pauseWhenLeft ? "PAUSE WHEN LEFT: ON" : "PAUSE WHEN LEFT: OFF", "BACK"};
         hint = "UP DOWN  LEFT RIGHT CHANGE  ESC BACK";
         break;
     case Page::Crt:

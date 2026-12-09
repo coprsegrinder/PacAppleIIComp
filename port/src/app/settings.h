@@ -28,6 +28,7 @@ struct Settings {
     VibrationLevel vibration = VibrationLevel::Medium;      // controller vibration (Off / Low / Medium / High)
     LightbarLevel lightbar = LightbarLevel::Medium;         // the light bar of the DualShock 4 / DualSense (Off / Low / Medium / High: the brightness)
     FpsMode fps = FpsMode::Native;                          // how often the window shows the game's pictures (the game itself never depends on it)
+    bool pauseWhenLeft = true;                              // another program coming to the front opens the pause menu
     CrtFilter crt;                                          // the CRT filter options (all off = the picture exactly as the program makes it)
     int desktopScale = 0;                                   // the Apple II desktop's window: its picture scale (0 = the largest that fits) and its place (game pixels from the centred place)
     float desktopX = 0.0f, desktopY = 0.0f;

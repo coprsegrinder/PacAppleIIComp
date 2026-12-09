@@ -872,7 +872,7 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     // Graphics Settings: its page, the toggle, Back and Esc return to the main page on the entry that led there
     m.show();
     m.key(PauseMenu::Key::Down);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 0 && m.itemCount() == 7);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 0 && m.itemCount() == 8);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextDisplayMode && m.page() == PauseMenu::Page::Graphics);   // Display Mode: Enter = next
     CHECK(m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextDisplayMode && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousDisplayMode);
     m.key(PauseMenu::Key::Down);
@@ -901,7 +901,9 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     m.key(PauseMenu::Key::Select);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 5);   // Esc from the CRT page
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 6 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::None);   // Back: left/right do nothing (there is no FPS entry any more)
+    CHECK(m.selected() == 6 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::TogglePauseWhenLeft && m.key(PauseMenu::Key::Select) == PauseMenu::Action::TogglePauseWhenLeft);   // Pause When Left
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 7 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::None);   // Back: left/right do nothing (there is no FPS entry any more)
     m.key(PauseMenu::Key::Select);   // Back
     CHECK(m.page() == PauseMenu::Page::Main && m.selected() == 1);
     m.key(PauseMenu::Key::Select);
@@ -1001,7 +1003,7 @@ TEST(pause_menu_mouse_selects_on_hover_activates_on_click_and_ignores_the_rest) 
         CHECK(m.pointerClick(crtItem(3).x, crtItem(3).y) == PauseMenu::Action::CrtOptionStep && m.crtOption() == app::CrtOption::Transition);
         CHECK(m.pointerClick(crtItem(10).x, crtItem(10).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics);
     }
-    CHECK(m.pointerClick(graphicsItem(6).x, graphicsItem(6).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);   // Back
+    CHECK(m.pointerClick(graphicsItem(7).x, graphicsItem(7).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);   // Back
     // Quit Game -> Cancel by mouse, Quit Game -> Confirm by mouse
     CHECK(m.pointerClick(mainItem(4).x, mainItem(4).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Confirm);
     CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
@@ -1174,7 +1176,7 @@ TEST(pause_menu_in_the_window_mouse_keyboard_graphics_page_and_quit_with_confirm
     // the mouse works at another window size too (the picture position is mapped through the viewport)
     SetWindowPos(h, nullptr, 0, 0, 1100, 800, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     pump(20);
-    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, graphicsItem(6).x, graphicsItem(6).y));   // Back
+    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, graphicsItem(7).x, graphicsItem(7).y));   // Back
     SendMessageW(h, WM_MOUSEMOVE, 0, clientPos(h, mainItem(4).x, mainItem(4).y));
     SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, mainItem(4).x, mainItem(4).y));    // Quit Game: asks first
     CHECK(w.ok() && w.menuOpen());
@@ -5171,4 +5173,32 @@ TEST(lightbar_window_feeds_the_pad_and_the_level_the_menu_and_the_colour_mode_ch
     // not in a game (the menus, the attract game): dim, with the first player's LED
     w.lightGame(false, false, 0, 0);
     CHECK(hub.lightLogForTests().back().rgb == scaleRgb(white, kDimPercent) && hub.lightLogForTests().back().leds == 0x04);
+}
+
+TEST(the_game_pauses_by_itself_when_the_window_is_left_or_the_controller_is_pulled_out) {
+    GameWindow w(GameWindowOptions{3, false});
+    CHECK(w.ok());
+    if (!w.ok()) return;
+    SendMessageW(w.hwnd(), WM_ACTIVATEAPP, TRUE, 0);
+    CHECK(!w.menuOpen());   // coming to the front does nothing
+    SendMessageW(w.hwnd(), WM_ACTIVATEAPP, FALSE, 0);
+    CHECK(w.menuOpen());
+    SendMessageW(w.hwnd(), WM_KEYDOWN, VK_ESCAPE, 1);
+    CHECK(!w.menuOpen());
+    app::GamepadHub hub;
+    w.setGamepad(&hub);
+    app::PadState s;
+    app::parseXInput(0, 0, 0, s);
+    hub.injectForTests(s, true);
+    w.padTickForTests();
+    CHECK(!w.menuOpen());
+    hub.injectForTests(s, false);   // pulled out
+    w.padTickForTests();
+    CHECK(w.menuOpen());
+    SendMessageW(w.hwnd(), WM_KEYDOWN, VK_ESCAPE, 1);
+    w.padTickForTests();            // still out: it does not pause again
+    CHECK(!w.menuOpen());
+    w.setMenuAllowed(false);        // no game running: nothing to pause
+    SendMessageW(w.hwnd(), WM_ACTIVATEAPP, FALSE, 0);
+    CHECK(!w.menuOpen());
 }

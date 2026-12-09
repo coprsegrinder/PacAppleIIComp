@@ -189,6 +189,7 @@ private:
     void menuAction(PauseMenu::Action a);
     void menuChanged();                                // repaint, and tell the other threads
     bool menuKey(unsigned vk);                         // true if the menu used the key
+    void pauseByItself();                              // opens the pause menu without being asked (only while a game runs)
     bool pictureCoords(LPARAM lp, int& px, int& py) const;   // client position -> picture pixel; false outside the picture
     struct Snap {
         std::uint64_t seq = 0;

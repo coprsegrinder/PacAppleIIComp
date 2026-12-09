@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-09
+* Automatic pause: the pause menu opens when another program comes to the front (Graphics Settings > PAUSE WHEN LEFT, on by default, settings key `pause_on_focus_loss`) and when the controller is pulled out. Only while a game is running.
+
 ## 2026-11-10
 * TASK-034-LIGHTBAR fix (user's test on real pads): the light for a catch showed the wrong ghost's colour when several ghosts were on Pac-Man (nearest ghost, lowest number on a tie): now the ghost whose contact test caught him (`GameCore::caughtBy`); the last catch flashes the catcher's colour before the fade. Test added.
 * TASK-034-LIGHTBAR: light bar and player LEDs of the DualShock 4 and DualSense in the game's own Apple II colours (white in play, blue while the ghosts are blue, flashes in the ghost's colour when one is eaten or catches Pac-Man, blue and white at a level end; the LEDs show the lives); Pause menu > Controls > LIGHT BAR Off / Low / Medium / High, settings key `lightbar`; the pad gets its own light back; Native Black & White gives phosphor shades. `src/app/lightbar.h`, `GamepadHub::light*`, output reports with the light's valid flags (docs/MODERNIZATION.md). Hardware not tried.

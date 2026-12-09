@@ -18,12 +18,13 @@ class PauseMenu {
 public:
     enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm };
     enum class Key { Up, Down, Left, Right, Select, Back };
-    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements };
+    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft };
     struct Point { int x, y; };
     // What the pages show (the program's present state).
     struct View {
         DisplayMode displayMode = DisplayMode::Borderless;
         bool borders = true;
+        bool pauseWhenLeft = true;
         Background background = Background::Black;
         ColourMode colourMode = ColourMode::Original;
         VibrationLevel vibration = VibrationLevel::Medium;

@@ -127,3 +127,12 @@ TEST(settings_default_path_is_in_the_user_profile_and_can_be_redirected) {
     CHECK(SettingsStore::defaultPath() == L"C:\\somewhere\\else.ini");
     _putenv("PACMAN_SETTINGS=");   // removes it again
 }
+
+TEST(pause_when_left_is_on_by_default_and_kept) {
+    using pacman::app::SettingsStore;
+    pacman::app::Settings s;
+    CHECK(s.pauseWhenLeft);
+    s.pauseWhenLeft = false;
+    CHECK(!SettingsStore::parse(SettingsStore::format(s)).pauseWhenLeft);
+    CHECK(SettingsStore::parse("pause_on_focus_loss=maybe\n").pauseWhenLeft);
+}

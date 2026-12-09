@@ -238,6 +238,7 @@ void GameWindow::pollPad() {
     const PadState st = pad_->state();
     const PadState prev = prevPad_;
     prevPad_ = st;
+    if (st.kind == PadKind::None && prev.kind != PadKind::None) pauseByItself();   // the controller was pulled out: the game waits
     if (st.kind != PadKind::None && st.anyInput) inputDevice_ = st.kind == PadKind::XInput ? 1 : 2;
     menu_.setInUseDevice(inputDevice_.load());
     if (st.kind == PadKind::None || (st.kind != prev.kind && prev.kind == PadKind::None && st.anyInput)) {   // (a controller that has just appeared with a button held does not press anything)
@@ -750,6 +751,7 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
         PauseMenu::View view;
         view.displayMode = mode_;
         view.borders = borders_;
+        view.pauseWhenLeft = settings_.pauseWhenLeft;
         view.background = background_;
         view.colourMode = colour_;
         view.vibration = vibrationAtomic_.load();
@@ -811,6 +813,10 @@ void GameWindow::menuAction(PauseMenu::Action a) {
     switch (a) {
     case PauseMenu::Action::Resume: break;   // the menu hid itself
     case PauseMenu::Action::ToggleBorders: setBorders(!borders_); break;
+    case PauseMenu::Action::TogglePauseWhenLeft:
+        settings_.pauseWhenLeft = !settings_.pauseWhenLeft;
+        saveSettings();
+        break;
     case PauseMenu::Action::NextDisplayMode:
     case PauseMenu::Action::PreviousDisplayMode:   // two modes: next and previous are the same
         setDisplayMode(mode_ == DisplayMode::Windowed ? DisplayMode::Borderless : DisplayMode::Windowed);
@@ -834,6 +840,12 @@ void GameWindow::menuAction(PauseMenu::Action a) {
     case PauseMenu::Action::Quit: close(); break;   // the normal way out: the window closes, the game threads end, everything is released in order
     case PauseMenu::Action::None: break;
     }
+    menuChanged();
+}
+
+void GameWindow::pauseByItself() {
+    if (!menuAllowed_.load() || menu_.open()) return;
+    menu_.show();
     menuChanged();
 }
 
@@ -1327,6 +1339,9 @@ LRESULT GameWindow::handle(UINT msg, WPARAM wp, LPARAM lp) {
             if (changed || (book_ && book_->toastWaiting())) InvalidateRect(hwnd_, nullptr, FALSE);   // (a pop-up is timed by the clock, not by the game's pictures)
         }
         return 0;
+    case WM_ACTIVATEAPP:   // another program came to the front (also when the window is minimised)
+        if (wp == FALSE && settings_.pauseWhenLeft) pauseByItself();
+        break;
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN: {
         inputDevice_ = 0;   // the keyboard is the device in use
