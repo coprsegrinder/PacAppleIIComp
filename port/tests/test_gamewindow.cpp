@@ -922,7 +922,9 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     CHECK(m.controlsDevice() == 0);
     m.key(PauseMenu::Key::Left);
     CHECK(m.controlsDevice() == 2);
-    m.setInUseDevice(1);   // the player picks up another device: the page follows
+    m.setInUseDevice(1);   // the player picks up another device: the page stays on what the Device row shows
+    CHECK(m.controlsDevice() == 2 && m.inUseDevice() == 1);
+    m.key(PauseMenu::Key::Left);
     CHECK(m.controlsDevice() == 1);
     m.key(PauseMenu::Key::Select);   // Enter on the device entry also goes on to the next one
     CHECK(m.controlsDevice() == 2);

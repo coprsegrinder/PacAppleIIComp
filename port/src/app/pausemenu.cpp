@@ -67,7 +67,7 @@ void PauseMenu::setInUseDevice(int device) {
     device = (std::max)(0, (std::min)(kControlDevices - 1, device));
     if (device == inUseDevice_) return;
     inUseDevice_ = device;
-    if (page_ == Page::Controls) controlsDevice_ = device;   // the page follows the device the player picks up
+    // (the Controls page does not follow: it opens on the device in use, then the Device row decides what is shown)
 }
 
 void PauseMenu::keepSelectionVisible() noexcept {
