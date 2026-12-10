@@ -25,6 +25,7 @@ public:
     void close();
     bool ok() const noexcept { return running_.load(); }
     void play(const core::Pcm& pcm);     // starts behind the nominal length of what was played before; the ring-out overlaps; ignored if the device is not open
+    void overlay(const std::vector<std::int16_t>& samples);   // mixed over what is playing from now on; takes no place in the order of the game's sounds (the achievement chime)
     bool busy();                         // the nominal length of something is still to be heard
     void pause();                        // silence; what is queued and where the sounds stand is kept exactly
     void resume();                       // continues from the very sample where it stopped (the device's last 20 ms are the only part that still plays out)

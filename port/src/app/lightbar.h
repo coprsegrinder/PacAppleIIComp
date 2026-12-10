@@ -6,6 +6,7 @@
 //   * a ghost eaten: a flash in that ghost's colour (ghost 1 orange, 2 violet, 3 white, 4 green: read from the oracle's pages, docs/MODERNIZATION.md); Pac-Man caught: a flash in the colour
 //     of the ghost that caught him, fading out; a level completed: blue and white by turns (the maze is blue, the dots white: an invention, the port does not show the original's maze flash);
 //     the game over (the last catch): the same flash in the catcher's colour, fading out more slowly;
+//   * an achievement earned: gold and a lighter gold in turn for 1.5 s, over everything but a catch (it waits behind one);
 //   * menus, the attract game and the pause menu: white, dim;
 //   * Native Black & White: the same, but as shades of the phosphor (video/monochrome.h) by the luminance of each colour.
 // The DualSense's five player LEDs show the lives left (Sony's own player patterns); in the menus they show the usual player 1 pattern. GamepadHub::light* feeds the scene in and writes the
@@ -87,6 +88,7 @@ struct LightScene {
     LightCue cue = LightCue::None;     // the latest event and when it began (steady milliseconds)
     int cueGhost = 0;                  // the ghost of a cue (0-3): the one eaten, or the one that caught Pac-Man
     std::uint64_t cueStartMs = 0;
+    std::uint64_t goldStartMs = 0;     // when the gold of an achievement begins (0: none)
 };
 
 // What to put on the controller. `control` false: leave the controller's own light alone (the setting is Off).
@@ -111,6 +113,7 @@ inline std::uint8_t playerLedsFor(int lives) noexcept {
 }
 
 inline constexpr int kCueEatenMs = 260, kCueCaughtFlashMs = 250, kCueCaughtFadeMs = 1000, kCueFadeInMs = 400, kCueLevelStepMs = 120, kCueLevelSteps = 7, kCueGameOverMs = 1500;
+inline constexpr int kGoldMs = 1500, kGoldStepMs = 133;
 inline constexpr int kDimPercent = 35;   // menus, the attract game, the pause menu
 
 inline LightOut lightFor(const LightScene& s, std::uint64_t nowMs) noexcept {
@@ -149,6 +152,9 @@ inline LightOut lightFor(const LightScene& s, std::uint64_t nowMs) noexcept {
         case LightCue::None: break;
         }
     }
+    const bool caughtSince = (s.cue == LightCue::Caught || s.cue == LightCue::GameOver) && s.cueStartMs > s.goldStartMs;
+    if (s.goldStartMs != 0 && !caughtSince && nowMs >= s.goldStartMs && nowMs - s.goldStartMs < kGoldMs)
+        c = ((nowMs - s.goldStartMs) / kGoldStepMs) % 2 == 0 ? Rgb{255, 170, 0} : Rgb{255, 230, 120};
     c = scaleRgb(c, pct);
     if (s.mono) {   // Native Black & White: the phosphor's colour at the brightness of the colour it replaces
         const float lum = (0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b) / 255.0f;

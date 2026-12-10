@@ -147,6 +147,7 @@ public:
     void cycleLightbar(int dir) { setLightbar(nextLightbar(lightbarAtomic_.load(), dir)); }
     void lightGame(bool playing, bool frightened, std::uint16_t timer, int lives) { if (pad_) pad_->lightGame(playing, frightened, timer, lives); }
     void lightCue(LightCue cue, int ghost) { if (pad_) pad_->lightCue(cue, ghost); }
+    void lightGold() { if (pad_) pad_->lightGold(); }
     FpsMode fps() const noexcept { return fps_; }
     FpsMode fpsForGameThread() const noexcept { return fpsAtomic_.load(); }   // any thread
     void setFps(FpsMode m);

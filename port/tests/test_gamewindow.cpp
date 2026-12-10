@@ -13,6 +13,7 @@
 #include <thread>
 #include <vector>
 
+#include "../src/app/chime.h"
 #include "../src/app/gamewindow.h"
 #include "../src/hires/hires.h"
 #include "test_framework.h"
@@ -4964,7 +4965,7 @@ TEST(vibration_setting_names_cycle_patterns_scale_and_the_settings_file_keeps_th
     l = VibrationLevel::Off;
     CHECK(app::parseVibration("medium", l) && l == VibrationLevel::Heavy);   // the old default, now gone, becomes the new one
     // Off plays nothing; every event has a pattern at the other levels, and Heavy never runs a motor less hard than Light
-    for (const RumbleEvent e : {RumbleEvent::PowerPill, RumbleEvent::GhostEaten, RumbleEvent::Caught, RumbleEvent::LevelComplete, RumbleEvent::GameOver, RumbleEvent::Test}) {
+    for (const RumbleEvent e : {RumbleEvent::PowerPill, RumbleEvent::GhostEaten, RumbleEvent::Caught, RumbleEvent::LevelComplete, RumbleEvent::GameOver, RumbleEvent::Test, RumbleEvent::Achievement}) {
         CHECK(app::rumbleFor(e, VibrationLevel::Off).empty());
         const auto lo = app::rumbleFor(e, VibrationLevel::Light), hi = app::rumbleFor(e, VibrationLevel::Heavy);
         CHECK(!lo.empty() && lo.size() == hi.size());
@@ -5240,4 +5241,24 @@ TEST(change_keys_page_binds_two_keys_for_each_direction) {
     for (unsigned vk = 1; vk < 256; ++vk) CHECK(pacman::app::keyFromName(pacman::app::keyName(vk)) == vk);
     // the controls page's movement row
     CHECK(PauseMenu::controlRows(0, KeyBindings{})[0].second.find("A Z") != std::string::npos && PauseMenu::controlRows(0, k)[0].second == "SEE CHANGE KEYS");
+}
+
+TEST(achievement_chime_and_gold_light) {
+    const auto chime = app::chimeSamples(44100);
+    int peak = 0;
+    for (const auto v : chime) peak = (std::max)(peak, std::abs(static_cast<int>(v)));
+    CHECK(chime.size() == 19404 && peak > 4000 && peak < 8000);
+    app::LightScene s;
+    s.playing = true;
+    s.goldStartMs = 1000;
+    const app::Rgb gold{255, 170, 0}, pale{255, 230, 120};
+    CHECK(app::lightFor(s, 1000).rgb == gold && app::lightFor(s, 1000 + 133).rgb == pale);
+    CHECK(!(app::lightFor(s, 2500).rgb == gold) && !(app::lightFor(s, 2500).rgb == pale));
+    s.cue = app::LightCue::Caught;
+    s.cueStartMs = 1100;   // caught after the unlock: the catch takes over
+    CHECK(!(app::lightFor(s, 1100).rgb == gold) && !(app::lightFor(s, 1100).rgb == pale));
+    s.cueStartMs = 900;    // caught before it: the gold (made to wait by lightGold) shows
+    CHECK(app::lightFor(s, 1000).rgb == gold);
+    s.level = app::LightbarLevel::Off;
+    CHECK(!app::lightFor(s, 1000).control);
 }

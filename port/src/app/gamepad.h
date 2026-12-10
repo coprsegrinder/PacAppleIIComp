@@ -106,6 +106,7 @@ public:
     void lightGame(bool playing, bool frightened, std::uint16_t timer, int lives);
     void lightPaused(bool paused);
     void lightCue(LightCue cue, int ghost);
+    void lightGold();   // an achievement was earned
     const std::vector<LightOut>& lightLogForTests() const;   // with injectForTests: every different output, in order
 
     // tests and the program's other inputs

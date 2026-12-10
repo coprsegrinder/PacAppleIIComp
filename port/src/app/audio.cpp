@@ -135,6 +135,13 @@ void AudioOutput::play(const core::Pcm& pcm) {
     scheduledEnd_ = start + static_cast<std::int64_t>(pcm.nominal != 0 ? pcm.nominal : pcm.samples.size());
 }
 
+void AudioOutput::overlay(const std::vector<std::int16_t>& samples) {
+    if (!running_ || samples.empty()) return;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (pending_.size() < readPos_ + samples.size()) pending_.resize(readPos_ + samples.size(), 0);
+    for (std::size_t i = 0; i < samples.size(); ++i) pending_[readPos_ + i] += samples[i];
+}
+
 bool AudioOutput::busy() {
     if (!running_) return false;
     std::lock_guard<std::mutex> lock(mutex_);

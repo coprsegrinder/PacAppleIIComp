@@ -46,7 +46,7 @@ inline VibrationLevel nextVibration(VibrationLevel l, int dir) noexcept {
     return static_cast<VibrationLevel>(((static_cast<int>(l) + dir) % kVibrationLevelCount + kVibrationLevelCount) % kVibrationLevelCount);
 }
 
-enum class RumbleEvent { PowerPill, GhostEaten, Caught, LevelComplete, GameOver, Test };
+enum class RumbleEvent { PowerPill, GhostEaten, Caught, LevelComplete, GameOver, Test, Achievement };
 
 // One step of a pattern: the heavy (low-frequency, "left") motor and the light (high-frequency, "right") motor, 0..255, for `ms` milliseconds.
 struct RumbleStep {
@@ -77,6 +77,7 @@ inline std::vector<RumbleStep> rumbleFor(RumbleEvent e, VibrationLevel level) {
     case RumbleEvent::LevelComplete: full = {{0, 190, 110}, {0, 0, 90}, {0, 190, 110}}; break;
     case RumbleEvent::GameOver: full = {{255, 255, 700}, {110, 110, 500}}; break;
     case RumbleEvent::Test: full = {{180, 180, 150}}; break;
+    case RumbleEvent::Achievement: full = {{110, 170, 270}}; break;   // one short pulse
     }
     for (RumbleStep& s : full) {
         s.strong = static_cast<std::uint8_t>((s.strong * pct + 50) / 100);

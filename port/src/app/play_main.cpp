@@ -50,6 +50,7 @@
 #include "../video/screens.h"
 #include <commdlg.h>
 #include "achievementbook.h"
+#include "chime.h"
 #include "gamewindow.h"
 
 namespace {
@@ -287,6 +288,9 @@ struct SoundPlayer {
         if (ready && !pcm[static_cast<std::size_t>(id)].samples.empty()) audio.play(pcm[static_cast<std::size_t>(id)]);
     }
     void setVolume(int tenths) { audio.setVolume(tenths); }
+    void chime() {
+        if (ready) audio.overlay(app::chimeSamples(44100));
+    }
     void stop() {
         if (ready) audio.stop();
     }
@@ -482,7 +486,13 @@ bool runGame(core::GameDriver& drv, const datapack::Pack& pack, app::GameWindow&
             } else {
                 if (ach && book) {
                     ach->setUnlocked(book->mask());
-                    for (const int i : ach->onCartoonDone(achCartoon)) book->unlock(i);
+                    bool earned = false;
+                    for (const int i : ach->onCartoonDone(achCartoon)) earned |= book->unlock(i);
+                    if (earned) {   // G7: with the pop-up a chime, one pulse and gold
+                        if (drv.core().input().soundOn() && !window.muted()) sounds.chime();
+                        window.vibrate(app::RumbleEvent::Achievement);
+                        window.lightGold();
+                    }
                 }
                 drv.nextLevel();
                 window.setPage(drv.page());
@@ -562,7 +572,13 @@ bool runGame(core::GameDriver& drv, const datapack::Pack& pack, app::GameWindow&
             if (ach && book && drv.core().state().demo == 0) {   // the achievements: facts about this tick (the game's state is only read)
                 const core::TickFacts f = core::tickFacts(drv, ev, achLevel, achPlayer, achScoreBefore, cost);
                 ach->setUnlocked(book->mask());   // (the menu may have reset the progress)
-                for (const int i : ach->onTick(f)) book->unlock(i);
+                bool earned = false;
+                for (const int i : ach->onTick(f)) earned |= book->unlock(i);
+                if (earned) {   // G7: with the pop-up a chime, one pulse (a catch's own rumble is not cut short) and gold
+                    if (audible) sounds.chime();
+                    if (!ev.caught && !ev.gameOver) window.vibrate(app::RumbleEvent::Achievement);
+                    window.lightGold();
+                }
                 book->addTick(f);   // G9: the statistics
             }
             {

@@ -785,6 +785,15 @@ void GamepadHub::lightCue(LightCue cue, int ghost) {
     d_->logInjectedLight();
 }
 
+void GamepadHub::lightGold() {
+    std::lock_guard<std::mutex> lock(d_->m);
+    LightScene& s = d_->lightScene;
+    s.goldStartMs = Impl::nowMs();
+    const int death = s.cue == LightCue::Caught ? kCueCaughtFlashMs + kCueCaughtFadeMs : s.cue == LightCue::GameOver ? kCueCaughtFlashMs + kCueGameOverMs : 0;
+    if (death != 0 && s.goldStartMs < s.cueStartMs + static_cast<std::uint64_t>(death)) s.goldStartMs = s.cueStartMs + static_cast<std::uint64_t>(death);
+    d_->logInjectedLight();
+}
+
 const std::vector<LightOut>& GamepadHub::lightLogForTests() const { return d_->lightLog; }
 
 std::uint32_t GamepadHub::changeCount() const { return d_->changes.load(); }
