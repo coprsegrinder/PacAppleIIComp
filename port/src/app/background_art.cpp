@@ -84,7 +84,7 @@ int textWidth(const std::string& text, int scale) { return static_cast<int>(text
 void drawBezel(const ArtInput& in, std::vector<std::uint32_t>& out) {
     const int W = in.width, H = in.height;
     const Viewport& vp = in.viewport;
-    const float S = vp.scale > 0 ? static_cast<float>(vp.scale) : static_cast<float>(vp.w) / kGameW;
+    const float S = static_cast<float>(vp.w) / kGameW;   // the scale, whole or not (Scaling: Sharp or Fill)
     // The screen of a CRT monitor is 4:3. The glass is exactly that shape, centred on the game picture and a little wider than it; the picture (1.458:1) is wider than 4:3, so there is
     // black glass above and below it, as on a real tube. The housing around the glass has a FIXED shape (its size follows only the picture's scale): a wider or taller window shows more
     // wall around the monitor, it never stretches the monitor.

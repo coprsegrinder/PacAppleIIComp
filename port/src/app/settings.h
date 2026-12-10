@@ -32,6 +32,7 @@ struct Settings {
     bool pauseWhenLeft = true;                              // another program coming to the front opens the pause menu
     int volume = 10;                                        // tenths of the full level (10 = the sound as the speaker model makes it)
     bool mute = false;                                      // sound off (F9 or the Sound page)
+    bool fill = false;                                      // Scaling: Fill; false = Sharp, whole-number sizes (P3)
     int soundFilter = 2;                                    // OUTPUT FILTER: 0 off, 1 soft, 2 warm (soundfilter.h)
     CrtFilter crt;                                          // the CRT filter options (all off = the picture exactly as the program makes it)
     KeyBindings keys;                                       // the keys that move Pac-Man (keybind.h); Restore Defaults leaves them

@@ -62,7 +62,7 @@ float4 psbg(VSOut i) : SV_Target {
     return float4(saturate(lerp(g, e, w) + n / 255.0), 1.0);
 }
 // The CRT filter (crtfilter.h is the CPU model of exactly this): one pass over the picture's viewport.
-cbuffer Crt : register(b1) { float4 ca; float4 cb; float4 cc; float4 cd; };   // ca = viewport width, height, whole-number scale, texture width; cb = scan, sigma, tau, glow; cc = blend, curvature, gain, offset; cd = texture height
+cbuffer Crt : register(b1) { float4 ca; float4 cb; float4 cc; float4 cd; };   // ca = viewport width, height, scale, texture width; cb = scan, sigma, tau, glow; cc = blend, curvature, gain, offset; cd = texture height
 float3 srcLoad(float x, float y) {
     int ix = clamp((int)floor(x * ca.w / 280.0 + 0.002), 0, (int)ca.w - 1);
     int iy = clamp((int)floor(y * cd.x / 192.0), 0, (int)cd.x - 1);
@@ -533,7 +533,7 @@ bool D3dRenderer::draw(const std::uint32_t* argb, const Viewport& vp, const Back
             const CrtParams q = crtParams(*crt);
             D3D11_MAPPED_SUBRESOURCE km{};
             if (SUCCEEDED(d.context->Map(d.crtConstants.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &km))) {
-                const float c[16] = {static_cast<float>(vp.w), static_cast<float>(vp.h), static_cast<float>(vp.scale), texWf, q.scan, q.sigma, q.tau, q.glow, q.blend, q.curv, q.gain, q.offset, texHf, 0.0f, 0.0f, 0.0f};
+                const float c[16] = {static_cast<float>(vp.w), static_cast<float>(vp.h), static_cast<float>(vp.w) / 280.0f, texWf, q.scan, q.sigma, q.tau, q.glow, q.blend, q.curv, q.gain, q.offset, texHf, 0.0f, 0.0f, 0.0f};
                 std::memcpy(km.pData, c, sizeof(c));
                 d.context->Unmap(d.crtConstants.Get(), 0);
             }

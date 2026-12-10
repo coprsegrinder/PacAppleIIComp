@@ -198,6 +198,7 @@ private:
     bool menuKey(unsigned vk);                         // true if the menu used the key
     void restoreDefaults();                            // Pause menu > Restore Defaults: every setting back to its first-start value; saved
     void toggleMute();                                 // F9 and the Sound page; saved
+    void toggleScaling();
     void stepSoundFilter(int dir);
     void stepVolume(int dir);
     void pauseByItself();                              // opens the pause menu without being asked (only while a game runs)
@@ -290,10 +291,10 @@ private:
     Viewport dragStart_;
     bool deskMouse(UINT msg, WPARAM wp, LPARAM lp);   // the mouse over the desktop window; true if it was used
     GlowField glow_;                          // the picture behind the picture of the ambient glow, smoothed over time
-    Viewport viewportFor(int clientW, int clientH) const { return computeViewportFor(background_, clientW, clientH, desk_); }   // the picture's place: framed backgrounds need room for their frame
+    Viewport viewportFor(int clientW, int clientH) const { return computeViewportFor(background_, clientW, clientH, desk_, fill_); }   // the picture's place: framed backgrounds need room for their frame
     struct ArtKey {
         Background kind = Background::Black;
-        int width = 0, height = 0, x = 0, y = 0, scale = 0;
+        int width = 0, height = 0, x = 0, y = 0, scale = 0, pictureWidth = 0;
         bool font = false;
         bool mono = false;
         bool operator==(const ArtKey&) const = default;
@@ -316,6 +317,7 @@ private:
     std::int64_t padRepeatAtMs_[4] = {0, 0, 0, 0};   // the menu's key repeat for up / down / left / right
     bool muted_ = false;
     std::atomic<int> volume_{10};
+    bool fill_ = false;   // Scaling: Fill (window thread)
     std::atomic<int> soundFilter_{2};
     unsigned refreshHz_ = 60;
     std::unique_ptr<D3dRenderer> d3d_;

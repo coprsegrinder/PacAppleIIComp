@@ -66,7 +66,23 @@ inline Viewport framedViewportAt(Background b, int clientW, int clientH, int s, 
 }
 
 // The picture's place for this background in a client area. Below 1x (a tiny window) the frame is dropped and the picture is shrunk as without a frame.
-inline Viewport computeViewportFor(Background b, int clientW, int clientH, const FrameState& st = FrameState{}) noexcept {
+// `fill` (the menu's Scaling: Fill, P3): picture and frame as large as fits, not only at whole numbers; `scale` stays the whole number below (the unit the frames are drawn in). The Apple II
+// desktop keeps whole numbers: its window is sized by the player, in steps.
+inline Viewport computeViewportFor(Background b, int clientW, int clientH, const FrameState& st = FrameState{}, bool fill = false) noexcept {
+    if (fill && b != Background::Desktop && clientW > 0 && clientH > 0) {
+        const FrameUnits u = frameUnits(b);
+        const int unitsW = kGameW + u.left + u.right, unitsH = kGameH + u.top + u.bottom;
+        const double f = (std::min)(static_cast<double>(clientW) / unitsW, static_cast<double>(clientH) / unitsH);
+        if (f >= 1.0) {
+            Viewport v;
+            v.scale = static_cast<int>(f);
+            v.w = static_cast<int>(std::floor(kGameW * f));
+            v.h = static_cast<int>(std::floor(kGameH * f));
+            v.x = static_cast<int>(std::lround(u.left * f + (clientW - unitsW * f) / 2));
+            v.y = static_cast<int>(std::lround(u.top * f + (clientH - unitsH * f) / 2));
+            return v;
+        }
+    }
     const int fit = framedMaxScale(b, clientW, clientH);
     if (fit < 1) return computeViewport(clientW, clientH);
     const int s = (b == Background::Desktop && st.scale >= 1) ? (std::min)(st.scale, fit) : fit;

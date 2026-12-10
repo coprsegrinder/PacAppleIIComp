@@ -25,7 +25,7 @@ The release is one zip, `PacMan-AppleII.zip`. Unpack it, put **your own disk ima
 * The original's quirks are kept on purpose, including the 38 "forced" bytes of its code that only run in unusual paths ([`docs/FORCED_CODE.md`](docs/FORCED_CODE.md)).
 
 **Modern options** (Esc, or the menu button of a controller)
-* Display: borderless full screen or a resizable window, whole-number scaling of the 280 x 192 picture at any resolution, optional window frame.
+* Display: borderless full screen or a resizable window, sharp (whole-number) or fill scaling of the 280 x 192 picture at any resolution (Graphics page, SCALING; Sharp by default; the Apple II desktop background always uses whole numbers), optional window frame.
 * Backgrounds: black, an ambient glow, an Apple II monitor with its bezel, or the Apple II desktop.
 * Colour: original colour (solid colour for the patterns of every second dot, as a colour display shows them) or green phosphor with the half-dot positions of a monochrome monitor.
 * CRT filter: scanlines, softness, transition, glow, colour blend, curvature, afterglow, brightness and contrast, with presets.

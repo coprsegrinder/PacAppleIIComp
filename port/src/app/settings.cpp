@@ -101,6 +101,7 @@ std::string SettingsStore::format(const Settings& s) {
     o << "lightbar=" << lightbarKey(s.lightbar) << "\n";
     o << "pause_on_focus_loss=" << (s.pauseWhenLeft ? "on" : "off") << "\n";
     o << "frame_counter=" << (s.frameCounter ? "on" : "off") << "\n";
+    o << "scaling=" << (s.fill ? "fill" : "sharp") << "\n";
     o << "volume=" << s.volume * 10 << "\n";
     o << "mute=" << (s.mute ? "on" : "off") << "\n";
     o << "sound_filter=" << (s.soundFilter == 0 ? "off" : s.soundFilter == 1 ? "soft" : "warm") << "\n";
@@ -157,6 +158,8 @@ Settings SettingsStore::parse(const std::string& text) {
         } else if (key == "volume") {   // 0 to 100 in steps of 10; anything else keeps the default
             for (int v = 0; v <= 10; ++v)
                 if (value == std::to_string(v * 10)) s.volume = v;
+        } else if (key == "scaling") {
+            if (value == "sharp" || value == "fill") s.fill = value == "fill";
         } else if (key == "mute") {
             if (value == "on" || value == "off") s.mute = value == "on";
         } else if (key == "sound_filter") {

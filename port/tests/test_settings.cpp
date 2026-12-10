@@ -138,8 +138,9 @@ TEST(pause_when_left_is_on_by_default_and_kept) {
     s.volume = 3;
     s.mute = true;
     s.soundFilter = 0;
+    s.fill = true;
     const auto back = SettingsStore::parse(SettingsStore::format(s));
-    CHECK(back.volume == 3 && back.mute && back.soundFilter == 0);
+    CHECK(back.volume == 3 && back.mute && back.soundFilter == 0 && back.fill);
     const auto bad = SettingsStore::parse("volume=55\nmute=loud\nsound_filter=loud\n");
     CHECK(bad.volume == 10 && !bad.mute && bad.soundFilter == 2);
 }

@@ -592,6 +592,7 @@ void GameWindow::attachSettings(SettingsStore* store, const Settings& initial) {
     settings_ = initial;
     muted_ = muted_ || initial.mute;   // (--mute stays off whatever the file says)
     volume_ = initial.volume;
+    fill_ = initial.fill;
     soundFilter_ = initial.soundFilter;
     wantedMode_ = initial.displayMode;
     background_ = initial.background;
@@ -747,6 +748,7 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
         view.frameCounter = settings_.frameCounter;
         view.volume = volume_.load();
         view.mute = muted_;
+        view.fill = fill_;
         view.soundFilter = soundFilter_.load();
         view.background = background_;
         view.colourMode = colour_;
@@ -845,6 +847,7 @@ void GameWindow::menuAction(PauseMenu::Action a) {
     case PauseMenu::Action::NextVolume: stepVolume(1); break;
     case PauseMenu::Action::PreviousVolume: stepVolume(-1); break;
     case PauseMenu::Action::ToggleMute: toggleMute(); break;
+    case PauseMenu::Action::ToggleScaling: toggleScaling(); break;
     case PauseMenu::Action::NextSoundFilter: stepSoundFilter(1); break;
     case PauseMenu::Action::PreviousSoundFilter: stepSoundFilter(-1); break;
     case PauseMenu::Action::NextDisplayMode:
@@ -899,6 +902,8 @@ void GameWindow::restoreDefaults() {
     volume_ = d.volume;
     settings_.volume = d.volume;
     muted_ = d.mute;
+    fill_ = d.fill;
+    settings_.fill = d.fill;
     settings_.mute = d.mute;
     soundFilter_ = d.soundFilter;
     settings_.soundFilter = d.soundFilter;
@@ -909,6 +914,13 @@ void GameWindow::toggleMute() {
     muted_ = !muted_;
     settings_.mute = muted_;
     saveSettings();
+}
+
+void GameWindow::toggleScaling() {
+    fill_ = !fill_;
+    settings_.fill = fill_;
+    saveSettings();
+    InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
 void GameWindow::stepSoundFilter(int dir) {
@@ -978,7 +990,7 @@ D3dRenderer::BackgroundFrame GameWindow::backgroundFrame(int cw, int ch, const V
     bf.edgeBgra = glow_.edgeBytes().data();
     if (hasFrame(background_) && !vp.empty()) {   // the bezel / desktop picture: drawn again only when the window, the picture's place or the font changed
         const bool monoDesktop = colour_ == ColourMode::NativeMono && background_ == Background::Desktop;   // the bezel is a plastic monitor: it stays as it is
-        const ArtKey key{background_, cw, ch, vp.x, vp.y, vp.scale, font_.loaded, monoDesktop};
+        const ArtKey key{background_, cw, ch, vp.x, vp.y, vp.scale, vp.w, font_.loaded, monoDesktop};
         if (!(key == artKey_)) {
             ArtInput in;
             in.kind = background_;
