@@ -488,7 +488,6 @@ void GameWindow::rememberWindowRect() {
 
 const Settings& GameWindow::settings() {
     settings_.displayMode = wantedMode_;
-    settings_.windowBorders = borders_;
     settings_.background = background_;
     settings_.colourMode = colour_;
     settings_.vibration = vibrationAtomic_.load();
@@ -607,10 +606,6 @@ void GameWindow::attachSettings(SettingsStore* store, const Settings& initial) {
     desk_.offY = initial.desktopY;
     if (!hwnd_) return;
     // the frame setting and the window as the user left it
-    if (!initial.windowBorders) {
-        borders_ = false;
-        SetWindowLongW(hwnd_, GWL_STYLE, windowedStyle() | (GetWindowLongW(hwnd_, GWL_STYLE) & WS_VISIBLE));
-    }
     if (initial.hasWindowRect) {
         // never put the window where it cannot be reached: it must overlap a monitor, and it is cut to the monitor's work area
         int cw = std::max(initial.windowW, kMinClientW), ch = std::max(initial.windowH, kMinClientH);
@@ -675,11 +670,6 @@ void GameWindow::applyFullscreenWindow(bool on) {
 bool GameWindow::handleHotkey(unsigned vk, bool ctrl, bool alt) {
     if (vk == VK_F11 || (alt && vk == VK_RETURN)) {
         setDisplayMode(mode_ == DisplayMode::Windowed ? DisplayMode::Borderless : DisplayMode::Windowed);
-        return true;
-    }
-    if (vk == VK_F8) {   // title bar and frame on/off (windowed mode)
-        setBorders(!borders_);
-        saveSettings();
         return true;
     }
     if (ctrl && (vk == VK_OEM_PLUS || vk == VK_ADD || vk == VK_OEM_MINUS || vk == VK_SUBTRACT)) {
@@ -752,7 +742,6 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
         std::vector<std::uint8_t> lit;
         PauseMenu::View view;
         view.displayMode = mode_;
-        view.borders = borders_;
         view.pauseWhenLeft = settings_.pauseWhenLeft;
         view.frameCounter = settings_.frameCounter;
         view.volume = volume_.load();
@@ -842,7 +831,6 @@ void GameWindow::menuAction(PauseMenu::Action a) {
     switch (a) {
     case PauseMenu::Action::Resume: break;   // the menu hid itself
     case PauseMenu::Action::NewGame: newGameRequest_.store(true); break;   // the menu hid itself; the game thread ends the game
-    case PauseMenu::Action::ToggleBorders: setBorders(!borders_); break;
     case PauseMenu::Action::ToggleFrameCounter:
         settings_.frameCounter = !settings_.frameCounter;
         saveSettings();
@@ -894,7 +882,7 @@ void GameWindow::menuAction(PauseMenu::Action a) {
 void GameWindow::restoreDefaults() {
     const Settings d;
     setDisplayMode(d.displayMode);
-    setBorders(d.windowBorders);
+    setBorders(true);   // (the window always has its title bar and frame; only the tests take them away)
     setBackground(d.background);
     setColourMode(d.colourMode);
     setCrt(d.crt);

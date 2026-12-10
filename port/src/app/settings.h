@@ -23,7 +23,6 @@ const char* displayModeLabel(DisplayMode m) noexcept;   // "BORDERLESS FULLSCREE
 
 struct Settings {
     DisplayMode displayMode = DisplayMode::Borderless;      // the default: borderless fullscreen at the desktop's own resolution
-    bool windowBorders = true;                              // windowed mode: title bar and frame
     Background background = Background::Black;              // what is drawn around the picture
     ColourMode colourMode = ColourMode::Original;           // the picture as the colour TV showed it, or as a monochrome Apple II monitor showed it
     VibrationLevel vibration = VibrationLevel::Heavy;      // controller vibration (Off / Light / Heavy)

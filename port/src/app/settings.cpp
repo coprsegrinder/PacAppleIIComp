@@ -95,7 +95,6 @@ std::string SettingsStore::format(const Settings& s) {
     o << "# Pac-Man (Apple II port) settings. Written by the program; you may edit it while the program is closed.\n";
     o << "version=1\n";
     o << "display_mode=" << displayModeKey(s.displayMode) << "\n";
-    o << "window_borders=" << (s.windowBorders ? 1 : 0) << "\n";
     o << "background=" << backgroundKey(s.background) << "\n";
     o << "colour_mode=" << colourModeKey(s.colourMode) << "\n";
     o << "vibration=" << vibrationKey(s.vibration) << "\n";
@@ -142,11 +141,8 @@ Settings SettingsStore::parse(const std::string& text) {
         std::string value = trim(line.substr(eq + 1));
         std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });   // BORDERLESS = borderless
         DisplayMode m;
-        bool b;
         if (key == "display_mode") {
             if (parseMode(value, m)) s.displayMode = m;
-        } else if (key == "window_borders") {
-            if (parseBool(value, b)) s.windowBorders = b;
         } else if (key == "colour_mode") {
             ColourMode cm;
             if (parseColourMode(value, cm)) s.colourMode = cm;
