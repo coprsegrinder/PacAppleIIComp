@@ -563,6 +563,7 @@ bool runGame(core::GameDriver& drv, const datapack::Pack& pack, app::GameWindow&
                 const core::TickFacts f = core::tickFacts(drv, ev, achLevel, achPlayer, achScoreBefore, cost);
                 ach->setUnlocked(book->mask());   // (the menu may have reset the progress)
                 for (const int i : ach->onTick(f)) book->unlock(i);
+                book->addTick(f);   // G9: the statistics
             }
             {
                 tickLog.costSum += cost;
@@ -739,6 +740,7 @@ void programThread(core::GameDriver& drv, const datapack::Pack& pack, app::GameW
         drv.core().port().joystickMode = flow.inputDevice() != 0;
         drv.core().input().setSoundOn(flow.soundOn());
         tracker.newGame(flow.players(), level > 0 ? level : 1);
+        if (app::AchievementBook* b = window.achievements()) b->statsNewGame();
         if (first && opt.directGame && opt.startItems >= 1 && opt.startItems <= 248) {
             drv.core().state().zp(0x56) = static_cast<std::uint8_t>(opt.startItems);   // test aid: only a few items left to eat
             drv.rebuildScreen();

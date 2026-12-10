@@ -155,10 +155,11 @@ void PauseMenu::renderToast(const core::CharacterRom& rom, int achievement, std:
 
 int PauseMenu::itemCount() const noexcept {
     switch (page_) {
-    case Page::Main: return 8;       // Resume, New Game, Graphics Options, Sound, Controls, Achievements, Restore Defaults, Quit Game
+    case Page::Main: return 9;       // Resume, New Game, Graphics Options, Sound, Controls, Achievements, Statistics, Restore Defaults, Quit Game
     case Page::Sound: return 3;      // Volume, Mute, Back
     case Page::Achievements: return kAchievementEntries;   // the 22 achievements, Credits, Reset Progress, Back
     case Page::Credits: return 1;    // Back
+    case Page::Statistics: return 1; // Back (the totals are drawn above it)
     case Page::ResetConfirm: return 2;   // Confirm, Cancel
     case Page::Controls: return 5;   // Device, Change Bindings, Vibration, Light Bar, Back (the order of every port)
     case Page::Keys: return 6;       // Up, Down, Left, Right, Reset Keys, Back
@@ -172,7 +173,7 @@ int PauseMenu::itemCount() const noexcept {
     return 0;
 }
 
-int PauseMenu::rowStep() const noexcept { return (page_ == Page::Main || page_ == Page::Graphics || page_ == Page::Crt || page_ == Page::Controls || page_ == Page::Keys || page_ == Page::Achievements || page_ == Page::Credits) ? 1 : 2; }
+int PauseMenu::rowStep() const noexcept { return (page_ == Page::Main || page_ == Page::Graphics || page_ == Page::Crt || page_ == Page::Controls || page_ == Page::Keys || page_ == Page::Achievements || page_ == Page::Credits || page_ == Page::Statistics) ? 1 : 2; }
 int PauseMenu::firstRow() const noexcept { return page_ == Page::Graphics ? 8 : (page_ == Page::Crt || page_ == Page::Main) ? 6 : 9; }
 
 PauseMenu::Action PauseMenu::crtStep(int dir) {
@@ -220,6 +221,9 @@ PauseMenu::Action PauseMenu::activate() {
             selected_ = 0;
             scroll_ = 0;
         } else if (selected_ == 6) {
+            page_ = Page::Statistics;
+            selected_ = 0;
+        } else if (selected_ == 7) {
             page_ = Page::RestoreConfirm;
             selected_ = 0;   // NO is first and selected: Enter twice does not restore by accident
         } else {
@@ -298,6 +302,10 @@ PauseMenu::Action PauseMenu::activate() {
         selected_ = kAchievementEntries - 3;
         keepSelectionVisible();
         return Action::None;
+    case Page::Statistics:
+        page_ = Page::Main;
+        selected_ = 6;
+        return Action::None;
     case Page::ResetConfirm: {
         const bool reset = selected_ == 1;
         page_ = Page::Achievements;
@@ -308,7 +316,7 @@ PauseMenu::Action PauseMenu::activate() {
     case Page::Confirm:
         if (selected_ == 1) return Action::Quit;
         page_ = Page::Main;
-        selected_ = 7;
+        selected_ = 8;
         return Action::None;
     case Page::NewGameConfirm:
         if (selected_ == 1) {   // the game in progress is thrown away: the program goes back to its menus
@@ -321,7 +329,7 @@ PauseMenu::Action PauseMenu::activate() {
     case Page::RestoreConfirm: {
         const bool restore = selected_ == 1;
         page_ = Page::Main;
-        selected_ = 6;
+        selected_ = 7;
         return restore ? Action::RestoreDefaults : Action::None;
     }
     case Page::Sound:
@@ -412,7 +420,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
             note_.clear();
             return Action::None;
         }
-        selected_ = page_ == Page::NewGameConfirm ? 1 : page_ == Page::Graphics ? 2 : page_ == Page::Sound ? 3 : page_ == Page::Controls ? 4 : page_ == Page::Achievements ? 5 : page_ == Page::RestoreConfirm ? 6 : 7;   // back to the main page, on the entry that led here
+        selected_ = page_ == Page::NewGameConfirm ? 1 : page_ == Page::Graphics ? 2 : page_ == Page::Sound ? 3 : page_ == Page::Controls ? 4 : page_ == Page::Achievements ? 5 : page_ == Page::Statistics ? 6 : page_ == Page::RestoreConfirm ? 7 : 8;   // back to the main page, on the entry that led here
         page_ = Page::Main;
         return Action::None;
     }
@@ -422,6 +430,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
 int PauseMenu::rowOfItem(int index) const noexcept {
     if (page_ == Page::Controls) return index == 0 ? 6 : index == 1 ? 16 : index == 2 ? 17 : index == 3 ? 18 : 19;
     if (page_ == Page::Credits) return 17;
+    if (page_ == Page::Statistics) return 18;
     if (page_ == Page::Achievements) return (index >= scroll_ && index < scroll_ + kListRows) ? 6 + (index - scroll_) : -1;
     return firstRow() + rowStep() * index;
 }
@@ -483,7 +492,7 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
     std::vector<std::string> items;
     switch (page_) {
     case Page::Main:
-        items = {"RESUME", "NEW GAME", "GRAPHICS OPTIONS", "SOUND", "CONTROLS", "ACHIEVEMENTS", "RESTORE DEFAULTS", "QUIT GAME"};
+        items = {"RESUME", "NEW GAME", "GRAPHICS OPTIONS", "SOUND", "CONTROLS", "ACHIEVEMENTS", "STATISTICS", "RESTORE DEFAULTS", "QUIT GAME"};
         break;
     case Page::Sound:
         title = "SOUND";
@@ -503,6 +512,11 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
     }
     case Page::Credits:
         title = "CREDITS";
+        items = {"BACK"};
+        hint = "ENTER OR ESC: BACK";
+        break;
+    case Page::Statistics:
+        title = "STATISTICS";
         items = {"BACK"};
         hint = "ENTER OR ESC: BACK";
         break;
@@ -598,6 +612,25 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
         if (scroll_ + kListRows < itemCount()) put(kItemCol + kItemWidth - 1, 14, "V", false);
     } else {
         for (int i = 0; i < itemCount(); ++i) centred(rowOfItem(i), items[static_cast<std::size_t>(i)], i == selected_);
+    }
+    if (page_ == Page::Statistics) {   // the totals: the name at the left, the value at the right
+        const core::Statistics& s = view.stats;
+        const auto row = [&](int r, const std::string& name, const std::string& value) {
+            put(kItemCol + 2, r, name, false);
+            put(kItemCol + kItemWidth - 2 - static_cast<int>(value.size()), r, value, false);
+        };
+        const auto n = [](std::uint32_t v) { return std::to_string(v); };
+        row(6, "GAMES", n(s.games));
+        row(7, "PLAY TIME", core::formatPlayTime(s.playCycles));
+        row(8, "HIGH SCORE", n(s.best));
+        row(9, "WAFERS EATEN", n(s.wafers));
+        row(10, "POWER PILLS EATEN", n(s.pills));
+        row(11, "GHOSTS EATEN", n(s.ghosts));
+        row(12, "  ORANGE " + n(s.ghostBy[0]) + "  VIOLET " + n(s.ghostBy[1]), "");
+        row(13, "  WHITE " + n(s.ghostBy[2]) + "  GREEN " + n(s.ghostBy[3]), "");
+        row(14, "DEATHS", n(s.deaths));
+        row(15, "MOST LIVES HELD", n(s.mostLives));
+        row(16, "LONGEST GAME", core::formatPlayTime(s.longestCycles));
     }
     if (page_ == Page::Credits) {
         const char* lines[] = {"ACHIEVEMENT SET: PAC-MAN (APPLE II)", "RETROACHIEVEMENTS.ORG, GAME 13932", "", "ACHIEVEMENTS BY KISUMEBUCKETS", "LOGIC BY XNAIVX", "", "THEY ARE KEPT IN THIS PROGRAM ONLY:", "NOTHING IS SENT ANYWHERE"};

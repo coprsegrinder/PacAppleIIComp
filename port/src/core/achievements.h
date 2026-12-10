@@ -79,6 +79,8 @@ struct TickFacts {
     bool bonusLife = false;       // an extra life was awarded
     bool caught = false;          // Pac-Man lost a life
     bool levelComplete = false;   // the last dot was eaten
+    bool ghostEatenBy[4] = {false, false, false, false};   // which ghosts were eaten in this tick (statistics)
+    int spareLives = 0;           // the lives in hand after the tick, not counting the one in play (statistics)
     std::int64_t cycles = 0;
 };
 

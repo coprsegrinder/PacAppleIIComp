@@ -42,7 +42,7 @@ Xbox (XInput) controller support is implemented from Microsoft's documentation o
 
 THE MENU (Esc, or the menu button of a controller)
 --------
-Resume, Graphics Settings, Controls, Achievements, Quit Game.
+Resume, Graphics Settings, Controls, Achievements, Statistics, Quit Game.
 
 Graphics Settings: display mode (borderless full screen or window), resolution, window borders,
 background (black, ambient glow, an Apple II CRT monitor, the Apple II desktop), colour mode
@@ -51,6 +51,9 @@ Everything you change is kept for the next time.
 
 Achievements: 22 achievements (190 points) from the RetroAchievements set for this game, checked by the
 program while you play. They are kept in this program only; nothing is sent anywhere.
+
+Statistics: your lifetime totals (games, play time, high score, wafers, power pills, ghosts eaten and by
+colour, deaths, most lives held, longest game), kept in the same file. Reset Progress does not clear them.
 
 
 FILES THE PROGRAM WRITES  (all in %LOCALAPPDATA%\PacmanAppleIIPort)

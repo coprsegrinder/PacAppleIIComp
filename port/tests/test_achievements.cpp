@@ -495,6 +495,66 @@ TEST(the_achievement_book_keeps_progress_in_a_file_and_times_the_pop_ups) {
     std::filesystem::remove_all(dir);
 }
 
+TEST(statistics_are_counted_from_the_ticks_kept_in_the_file_and_zero_without_one) {   // G9
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "pacman_stat_test";
+    std::filesystem::remove_all(dir);
+    const std::wstring file = (dir / "achievements.ini").wstring();
+    {
+        app::AchievementBook book(file);   // no file: everything is zero
+        book.load();
+        const core::Statistics z = book.stats();
+        CHECK(z.games == 0 && z.playCycles == 0 && z.best == 0 && z.wafers == 0 && z.pills == 0 && z.ghosts == 0 && z.ghostBy[0] == 0 && z.ghostBy[3] == 0 && z.deaths == 0 && z.mostLives == 0 && z.longestCycles == 0);
+        book.statsNewGame();
+        core::TickFacts f;
+        f.cycles = core::kStatCpuHz;   // one second of the game's clock
+        f.score = 40;
+        f.spareLives = 2;
+        f.pellet = true;
+        book.addTick(f);
+        f.pellet = false;
+        f.energizer = true;
+        f.score = 90;
+        f.spareLives = 3;
+        book.addTick(f);
+        f.energizer = false;
+        f.ghostEatenBy[1] = true;
+        f.ghostEatenBy[3] = true;
+        f.score = 1500;
+        f.spareLives = 1;
+        book.addTick(f);
+        f.ghostEatenBy[1] = f.ghostEatenBy[3] = false;
+        f.caught = true;
+        book.addTick(f);
+        const core::Statistics s = book.stats();
+        CHECK(s.games == 1 && s.playCycles == 4 * core::kStatCpuHz && s.best == 1500 && s.wafers == 1 && s.pills == 1 && s.ghosts == 2 && s.ghostBy[1] == 1 && s.ghostBy[3] == 1 && s.ghostBy[0] == 0 && s.deaths == 1 && s.mostLives == 3 && s.longestCycles == 4 * core::kStatCpuHz);
+        book.statsNewGame();   // a second game: the longest stays, the time goes on
+        f.caught = false;
+        f.score = 10;
+        book.addTick(f);
+        const core::Statistics s2 = book.stats();
+        CHECK(s2.games == 2 && s2.playCycles == 5 * core::kStatCpuHz && s2.longestCycles == 4 * core::kStatCpuHz && s2.best == 1500);
+    }
+    {   // the totals were kept (a catch saved them; the rest when the book was closed)
+        app::AchievementBook book(file);
+        book.load();
+        const core::Statistics s = book.stats();
+        CHECK(s.games == 2 && s.playCycles == 5 * core::kStatCpuHz && s.best == 1500 && s.ghosts == 2 && s.ghostBy[3] == 1 && s.deaths == 1 && s.mostLives == 3);
+        book.unlock(core::kTaxMan);   // the achievements and the totals share the file
+        book.reset();                 // Reset Progress leaves the totals alone
+    }
+    {
+        app::AchievementBook book(file);
+        book.load();
+        CHECK(book.mask() == 0 && book.stats().games == 2);
+    }
+    // an older file (no totals), a damaged one, and an unreadable number all read as zero
+    CHECK(app::AchievementBook::parseStats("version=1\nunlocked=000003\n").games == 0);
+    CHECK(app::AchievementBook::parseStats("").wafers == 0 && app::AchievementBook::parseStats("stat_wafers=12x\nstat_pills=7\n").wafers == 0 && app::AchievementBook::parseStats("stat_wafers=12x\nstat_pills=7\n").pills == 7);
+    CHECK(app::AchievementBook::parseStats("stat_best=99999999999999\n").best == 0xFFFFFFFFu);
+    CHECK(core::formatPlayTime(0) == "0M 00S" && core::formatPlayTime(754 * core::kStatCpuHz) == "12M 34S" && core::formatPlayTime(11220 * core::kStatCpuHz) == "3H 07M");
+    std::filesystem::remove_all(dir);
+}
+
 TEST(the_facts_of_real_ticks_unlock_cherry_chomper_and_the_score_ones_in_a_real_game) {
     if (testfw::config().image.empty()) {
         std::printf("    SKIPPED (needs --image)\n");
@@ -527,6 +587,7 @@ TEST(the_facts_of_real_ticks_unlock_cherry_chomper_and_the_score_ones_in_a_real_
             continue;
         }
         const core::TickFacts f = core::tickFacts(drv, ev, level, player, before, 5000);
+        CHECK(f.spareLives == 2);   // G9: three lives at the start, the one in play does not count as a spare
         sawPelletFact = sawPelletFact || f.pellet;
         if (f.fruitEaten) {
             sawFruitFact = true;

@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "../core/statistics.h"
 #include "../core/textscreen.h"
 #include "keybind.h"
 #include "settings.h"
@@ -17,7 +18,7 @@ namespace pacman::app {
 
 class PauseMenu {
 public:
-    enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm, Sound, RestoreConfirm, Keys, NewGameConfirm };
+    enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, Statistics, ResetConfirm, Confirm, Sound, RestoreConfirm, Keys, NewGameConfirm };
     enum class Key { Up, Down, Left, Right, Select, Back };
     enum class Action { None, Resume, Quit, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, ToggleFrameCounter, NextVolume, PreviousVolume, ToggleMute, RestoreDefaults, BindKey, ResetKeys, NewGame };
     struct Point { int x, y; };
@@ -35,6 +36,7 @@ public:
         CrtFilter crt;
         KeyBindings keys;   // the keys that move Pac-Man (the Change keys page and the controls page show them)
         FpsMode fps = FpsMode::Native;
+        core::Statistics stats;   // G9: the statistics page
         std::uint32_t achievements = 0;   // the unlocked achievements (bit i = core::kAchievementDefs[i]) for the achievements page
         std::string resolution = "1920X1080 (16:9)";   // the Resolution entry's value: a listed size, CUSTOM WxH, or the desktop WxH in Borderless Fullscreen
     };

@@ -754,6 +754,7 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
         view.keys = settings_.keys;
         view.fps = fps_;
         view.achievements = book_ ? book_->mask() : 0;
+        if (book_) view.stats = book_->stats();
         {
             const RenderInfo ri = renderInfo();
             view.resolution = fullscreen_ ? std::to_string(ri.displayW) + "X" + std::to_string(ri.displayH) : resolutionLabel(ri.displayW, ri.displayH);

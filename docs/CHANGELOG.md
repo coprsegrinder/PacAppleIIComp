@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-10
+* Statistics page (G9): pause menu > STATISTICS shows nine lifetime totals (games, play time, high score, wafers, power pills, ghosts eaten, deaths, most lives held, longest game) and the ghosts eaten by colour. Counted from the ticks of real games (not the demo), kept in achievements.ini, all zero when there is no file; Reset Progress leaves them alone. Play time is the game's own clock.
+
 ## 2026-12-09
 * Menu standard (the same in all five ports): the main menu reads Resume, Graphics Options, Sound, Controls, Achievements, Restore Defaults, Quit Game (Sound moved up, "Graphics Settings" became "Graphics Options"); the question pages (Restore Defaults, Quit Game, Reset Achievements) offer NO first (selected) then YES; Sound reads MASTER VOLUME / MUTE; values show as "< value >".
 * Controls page layout (the same in all five ports): DEVICE row (Left/Right browse Keyboard, Xbox, PlayStation), the bindings of that device, CHANGE BINDINGS directly under the list (was CHANGE KEYS, last), then Vibration, Light Bar and Back. On a pad CHANGE BINDINGS reads "KEYBOARD ONLY" and Up/Down skip it.

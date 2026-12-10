@@ -848,16 +848,16 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     PauseMenu m;
     CHECK(!m.open() && m.key(PauseMenu::Key::Down) == PauseMenu::Action::None);   // closed: keys do nothing
     m.show();
-    CHECK(m.open() && m.page() == PauseMenu::Page::Main && m.selected() == 0 && m.itemCount() == 8);
-    // the entries in order (Resume, New Game, Graphics Options, Sound, Controls, Achievements, Restore Defaults, Quit Game), selection wraps round
-    for (int i = 1; i <= 7; ++i) {
+    CHECK(m.open() && m.page() == PauseMenu::Page::Main && m.selected() == 0 && m.itemCount() == 9);
+    // the entries in order (Resume, New Game, Graphics Options, Sound, Controls, Achievements, Statistics, Restore Defaults, Quit Game), selection wraps round
+    for (int i = 1; i <= 8; ++i) {
         m.key(PauseMenu::Key::Down);
         CHECK(m.selected() == i);
     }
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 0);
     m.key(PauseMenu::Key::Up);
-    CHECK(m.selected() == 7);
+    CHECK(m.selected() == 8);
     // New Game asks first, on NO; NO and Esc go back to it; YES hides the menu and asks the program to start over
     m.show();
     m.key(PauseMenu::Key::Down);
@@ -992,22 +992,28 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     m.key(PauseMenu::Key::Select);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 5);
     // Restore Defaults asks first, like Quit Game: Cancel is selected, so Enter twice does not restore; Esc cancels; Confirm restores
+    // Statistics (G9): the page with its totals and one Back row; Enter, Esc and a click all go back to the entry
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 6);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::RestoreConfirm && m.selected() == 0);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 6);   // Cancel: back to the menu
+    CHECK(m.selected() == 6 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Statistics && m.itemCount() == 1 && m.selected() == 0);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 6);
     m.key(PauseMenu::Key::Select);
-    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 6);   // Esc = cancel
-    m.key(PauseMenu::Key::Select);
-    m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::RestoreDefaults && m.page() == PauseMenu::Page::Main && m.selected() == 6);
-    // Quit Game asks first; Cancel is selected, so Enter twice does not quit; Esc cancels; Confirm quits
+    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 6);
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 7);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Confirm && m.selected() == 0);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::RestoreConfirm && m.selected() == 0);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 7);   // Cancel: back to the menu
     m.key(PauseMenu::Key::Select);
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 7);   // Esc = cancel
+    m.key(PauseMenu::Key::Select);
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::RestoreDefaults && m.page() == PauseMenu::Page::Main && m.selected() == 7);
+    // Quit Game asks first; Cancel is selected, so Enter twice does not quit; Esc cancels; Confirm quits
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 8);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Confirm && m.selected() == 0);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 8);   // Cancel: back to the menu
+    m.key(PauseMenu::Key::Select);
+    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 8);   // Esc = cancel
     m.key(PauseMenu::Key::Select);
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 1);
@@ -1043,7 +1049,7 @@ TEST(pause_menu_mouse_selects_on_hover_activates_on_click_and_ignores_the_rest) 
     }
     CHECK(m.pointerClick(graphicsItem(6).x, graphicsItem(6).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);   // Back
     // Quit Game -> Cancel by mouse, Quit Game -> Confirm by mouse
-    CHECK(m.pointerClick(mainItem(7).x, mainItem(7).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Confirm);
+    CHECK(m.pointerClick(mainItem(8).x, mainItem(8).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Confirm);
     CHECK(m.pointerClick(confirmItem(0).x, confirmItem(0).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
     CHECK(m.pointerClick(mainItem(4).x, mainItem(4).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Controls);   // Controls by mouse, and its two entries
     CHECK(m.pointerClick(m.itemCenter(0).x, m.itemCenter(0).y) == PauseMenu::Action::None && m.controlsDevice() == 1);
@@ -1055,11 +1061,13 @@ TEST(pause_menu_mouse_selects_on_hover_activates_on_click_and_ignores_the_rest) 
     CHECK(m.pointerClick(m.itemCenter(2).x, m.itemCenter(2).y) == PauseMenu::Action::None && m.selected() == 2);
     CHECK(m.itemAt(m.itemCenter(0).x, m.itemCenter(7).y) == 7 && m.itemAt(140, 8 * 14 + 4) == -1);   // (row 14 is under the list)
     m.key(PauseMenu::Key::Back);
-    CHECK(m.pointerClick(mainItem(6).x, mainItem(6).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::RestoreConfirm);   // Restore Defaults by mouse: NO, then YES
+    CHECK(m.pointerClick(mainItem(6).x, mainItem(6).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Statistics);   // Statistics by mouse: its Back row goes back
+    CHECK(m.pointerClick(m.itemCenter(0).x, m.itemCenter(0).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 6);
+    CHECK(m.pointerClick(mainItem(7).x, mainItem(7).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::RestoreConfirm);   // Restore Defaults by mouse: NO, then YES
     CHECK(m.pointerClick(confirmItem(0).x, confirmItem(0).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);
-    m.pointerClick(mainItem(6).x, mainItem(6).y);
-    CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::RestoreDefaults && m.page() == PauseMenu::Page::Main);
     m.pointerClick(mainItem(7).x, mainItem(7).y);
+    CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::RestoreDefaults && m.page() == PauseMenu::Page::Main);
+    m.pointerClick(mainItem(8).x, mainItem(8).y);
     CHECK(m.pointerClick(confirmItem(1).x, confirmItem(1).y) == PauseMenu::Action::Quit);
     // New Game by mouse: NO goes back, YES asks the program to start over and hides the menu
     m.show();
@@ -1104,6 +1112,7 @@ TEST(pause_menu_draws_inside_its_panel_with_the_apple_ii_font_and_marks_the_sele
     PauseMenu g;
     g.show();
     g.key(PauseMenu::Key::Down);
+    g.key(PauseMenu::Key::Down);
     g.key(PauseMenu::Key::Select);
     std::vector<std::uint8_t> on;
     PauseMenu::View viewOn, viewMode;
@@ -1112,6 +1121,35 @@ TEST(pause_menu_draws_inside_its_panel_with_the_apple_ii_font_and_marks_the_sele
     g.render(rom, viewOn, on);
     g.render(rom, viewMode, mode);
     CHECK(on != mode);      // the display mode is shown
+}
+
+TEST(the_statistics_page_shows_every_total) {   // G9
+    core::CharacterRom rom;
+    if (!loadFont(rom)) return;
+    PauseMenu m;
+    m.show();
+    for (int i = 0; i < 6; ++i) m.key(PauseMenu::Key::Down);
+    m.key(PauseMenu::Key::Select);
+    CHECK(m.page() == PauseMenu::Page::Statistics);
+    PauseMenu::View zero, some;
+    some.stats.games = 3;
+    some.stats.playCycles = 754 * core::kStatCpuHz;
+    some.stats.best = 12340;
+    some.stats.wafers = 4321;
+    some.stats.ghostBy[2] = 5;
+    some.stats.deaths = 9;
+    std::vector<std::uint8_t> a, b;
+    m.render(rom, zero, a);
+    m.render(rom, some, b);
+    std::size_t litA = 0, litB = 0, outside = 0;
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        litA += a[i];
+        litB += b[i];
+        const int x = static_cast<int>(i % 280), y = static_cast<int>(i / 280);
+        const bool in = x >= PauseMenu::kPanelX && x < PauseMenu::kPanelX + PauseMenu::kPanelW && y >= PauseMenu::kPanelY && y < PauseMenu::kPanelY + PauseMenu::kPanelH;
+        if (!in) outside += a[i] + b[i];
+    }
+    CHECK(litA > 600 && litB > litA && a != b && outside == 0);   // the totals are drawn, inside the panel
 }
 
 TEST(pause_gate_holds_the_game_and_no_time_is_made_up_afterwards) {
@@ -1219,8 +1257,8 @@ TEST(pause_menu_in_the_window_mouse_keyboard_graphics_page_and_quit_with_confirm
     SetWindowPos(h, nullptr, 0, 0, 1100, 800, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     pump(20);
     SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, graphicsItem(6).x, graphicsItem(6).y));   // Back
-    SendMessageW(h, WM_MOUSEMOVE, 0, clientPos(h, mainItem(7).x, mainItem(7).y));
-    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, mainItem(7).x, mainItem(7).y));    // Quit Game: asks first
+    SendMessageW(h, WM_MOUSEMOVE, 0, clientPos(h, mainItem(8).x, mainItem(8).y));
+    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, mainItem(8).x, mainItem(8).y));    // Quit Game: asks first
     CHECK(w.ok() && w.menuOpen());
     SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, clientPos(h, confirmItem(0).x, confirmItem(0).y));    // NO
     CHECK(w.ok() && w.menuOpen());
@@ -1229,12 +1267,12 @@ TEST(pause_menu_in_the_window_mouse_keyboard_graphics_page_and_quit_with_confirm
     CHECK(!w.menuOpen());
     SendMessageW(h, WM_KEYDOWN, VK_ESCAPE, 1);   // and open again: Resume is selected
     CHECK(w.menuOpen());
-    for (int i = 0; i < 7; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // Quit Game
+    for (int i = 0; i < 8; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // Quit Game
     CHECK(w.menuOpen());
     SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);
     SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // NO
     CHECK(w.menuOpen() && w.ok());
-    for (int i = 0; i < 7; ++i) SendMessageW(h, WM_KEYDOWN, VK_UP, 1);
+    for (int i = 0; i < 8; ++i) SendMessageW(h, WM_KEYDOWN, VK_UP, 1);
     SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // Resume
     CHECK(!w.menuOpen());
     // Esc, Quit Game, Confirm: the window closes (the program then ends in the normal order)
