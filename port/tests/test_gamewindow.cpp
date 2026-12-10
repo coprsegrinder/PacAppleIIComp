@@ -1681,9 +1681,9 @@ TEST(display_mode_changes_while_the_game_runs_leave_the_game_and_its_clock_untou
 TEST(resolution_list_every_size_keeps_the_280_by_192_picture_unstretched_and_centred) {
     struct Want { int w, h, scale; };
     // the whole-number scale that fits, from the specification's list (21:9, 16:9, 16:10, 4:3)
-    const Want want[] = {{2560, 1080, 5}, {3440, 1440, 7}, {1920, 1080, 5}, {2560, 1440, 7}, {3840, 2160, 11}, {1280, 720, 3}, {1600, 900, 4}, {1366, 768, 4},
-                         {1680, 1050, 5}, {1920, 1200, 6}, {1024, 768, 3}, {1280, 960, 4}};
-    CHECK(app::kResolutionCount == 12);
+    const Want want[] = {{640, 480, 2}, {800, 600, 2}, {1024, 768, 3}, {1280, 960, 4}, {1600, 1200, 5}, {1280, 720, 3}, {1366, 768, 4}, {1600, 900, 4}, {1920, 1080, 5}, {2560, 1440, 7},
+                         {3840, 2160, 11}, {1280, 800, 4}, {1440, 900, 4}, {1680, 1050, 5}, {1920, 1200, 6}, {2560, 1600, 8}, {2560, 1080, 5}, {3440, 1440, 7}, {3840, 1600, 8}, {5120, 2160, 11}};
+    CHECK(app::kResolutionCount == 20);
     for (int i = 0; i < app::kResolutionCount; ++i) {
         const app::Resolution& r = app::kResolutions[i];
         CHECK(r.w == want[i].w && r.h == want[i].h);
@@ -1700,11 +1700,11 @@ TEST(resolution_list_every_size_keeps_the_280_by_192_picture_unstretched_and_cen
     CHECK(app::resolutionLabel(777, 555) == "CUSTOM 777X555");
     // the cycle: only sizes the display can show, round the list in both directions, from a custom size the first / last that fits
     const auto all = [](int) { return true; };
-    CHECK(app::nextResolution(0, 1, all) == 1 && app::nextResolution(11, 1, all) == 0 && app::nextResolution(0, -1, all) == 11 && app::nextResolution(5, -1, all) == 4);
-    CHECK(app::nextResolution(-1, 1, all) == 0 && app::nextResolution(-1, -1, all) == 11);
-    const auto narrow = [](int i) { return app::kResolutions[i].w <= 1366; };   // a display that is 1366 wide: 1280x720, 1366x768, 1024x768, 1280x960
-    CHECK(app::nextResolution(-1, 1, narrow) == 5 && app::nextResolution(5, 1, narrow) == 7 && app::nextResolution(7, 1, narrow) == 10 && app::nextResolution(11, 1, narrow) == 5);
-    CHECK(app::nextResolution(5, -1, narrow) == 11 && app::nextResolution(-1, -1, narrow) == 11);
+    CHECK(app::nextResolution(0, 1, all) == 1 && app::nextResolution(19, 1, all) == 0 && app::nextResolution(0, -1, all) == 19 && app::nextResolution(5, -1, all) == 4);
+    CHECK(app::nextResolution(-1, 1, all) == 0 && app::nextResolution(-1, -1, all) == 19);
+    const auto narrow = [](int i) { return app::kResolutions[i].w <= 1366; };   // a display that is 1366 wide: 640x480, 800x600, 1024x768, 1280x960, 1280x720, 1366x768, 1280x800
+    CHECK(app::nextResolution(-1, 1, narrow) == 0 && app::nextResolution(3, 1, narrow) == 5 && app::nextResolution(6, 1, narrow) == 11 && app::nextResolution(11, 1, narrow) == 0);
+    CHECK(app::nextResolution(0, -1, narrow) == 11 && app::nextResolution(-1, -1, narrow) == 11);
     CHECK(app::nextResolution(3, 1, [](int) { return false; }) == -1 && app::nextResolution(-1, 1, [](int) { return false; }) == -1);   // nothing fits: nothing chosen
 }
 
