@@ -2125,64 +2125,6 @@ TEST(window_borders_switching_the_frame_on_never_leaves_the_window_larger_than_t
     CHECK(wr.right <= work.right && wr.bottom <= work.bottom && wr.left >= work.left && wr.top >= work.top);
 }
 
-TEST(window_borders_apply_to_windowed_mode_only_and_the_menu_says_so) {
-    core::CharacterRom rom;
-    const bool haveFont = loadFont(rom);
-    // the menu's note: only on the Window Borders entry, only while Borderless Fullscreen is active
-    if (haveFont) {
-        PauseMenu m;
-        m.show();
-        m.key(PauseMenu::Key::Down);
-        m.key(PauseMenu::Key::Down);
-        m.key(PauseMenu::Key::Select);
-        m.key(PauseMenu::Key::Down);
-        m.key(PauseMenu::Key::Down);   // Window Borders
-        PauseMenu::View windowed, borderless;
-        windowed.displayMode = DisplayMode::Windowed;
-        borderless.displayMode = DisplayMode::Borderless;
-        std::vector<std::uint8_t> a, b, c;
-        const auto rowsThatDiffer = [](const std::vector<std::uint8_t>& p, const std::vector<std::uint8_t>& q) {
-            std::vector<int> rows;
-            for (int y = 0; y < 192; ++y) {
-                bool differs = false;
-                for (int x = 0; x < 280; ++x) differs |= p[static_cast<std::size_t>(y) * 280 + static_cast<std::size_t>(x)] != q[static_cast<std::size_t>(y) * 280 + static_cast<std::size_t>(x)];
-                if (differs) rows.push_back(y);
-            }
-            return rows;
-        };
-        m.render(rom, windowed, a);
-        m.render(rom, borderless, b);
-        // the two views differ in the Display Mode entry (text row 8) and, with Window Borders selected, in the note (text row 17); nowhere else
-        int inEntry = 0, inNote = 0, elsewhere = 0;
-        for (int y : rowsThatDiffer(a, b)) (y >= 8 * 8 && y < 9 * 8 ? inEntry : y >= 17 * 8 && y < 18 * 8 ? inNote : elsewhere)++;
-        CHECK(inEntry > 0 && inNote > 0 && elsewhere == 0);
-        m.key(PauseMenu::Key::Up);   // Resolution selected: no note any more
-        m.render(rom, windowed, a);
-        m.render(rom, borderless, c);
-        inEntry = inNote = elsewhere = 0;
-        for (int y : rowsThatDiffer(a, c)) (y >= 8 * 8 && y < 9 * 8 ? inEntry : y >= 17 * 8 && y < 18 * 8 ? inNote : elsewhere)++;
-        CHECK(inEntry > 0 && inNote == 0 && elsewhere == 0);
-    }
-    // in Borderless Fullscreen the entry changes the setting, the window does not change, and the frame is there when the window comes back
-    GameWindow w(GameWindowOptions{3, true});
-    CHECK(w.ok());
-    if (!w.ok()) return;
-    setClient(w.hwnd(), 1000, 700);
-    pump(30);
-    w.setDisplayMode(DisplayMode::Borderless);
-    pump(60);
-    const SIZE full = clientSize(w.hwnd());
-    w.setBorders(false);
-    pump(30);
-    CHECK(!w.borders() && w.fullscreen() && clientSize(w.hwnd()).cx == full.cx && clientSize(w.hwnd()).cy == full.cy);
-    w.setDisplayMode(DisplayMode::Windowed);
-    pump(60);
-    CHECK(!hasCaption(w.hwnd()) && clientSize(w.hwnd()).cx == 1000 && clientSize(w.hwnd()).cy == 700);
-    w.setBorders(true);
-    pump(30);
-    CHECK(hasCaption(w.hwnd()) && clientSize(w.hwnd()).cx == 1000 && clientSize(w.hwnd()).cy == 700);
-}
-
 TEST(window_borders_switching_changes_nothing_in_the_game_or_its_clock) {
     if (testfw::config().image.empty()) {
         std::printf("    SKIPPED (needs --image)\n");

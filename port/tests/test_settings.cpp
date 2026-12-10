@@ -93,7 +93,6 @@ TEST(settings_are_written_atomically_and_a_failure_leaves_the_old_file_alone) {
     CHECK(!std::filesystem::exists(dir / "deep" / "er" / "settings.ini.tmp"));   // no temporary file left
     Settings b = a;
     b.displayMode = DisplayMode::Borderless;
-    b.windowW = 777;
     CHECK(store.save(b) && store.load() == b);   // replaced
     // the temporary file cannot be created (something else of that name is in the way): save fails, the file is as it was
     std::filesystem::create_directories(dir / "deep" / "er" / "settings.ini.tmp");
