@@ -99,6 +99,7 @@ TEST(sound_click_times_equal_the_originals_for_all_12_sounds) {
 
 // ---- TASK-032-4: the speaker as a square wave (pure renderer; the Windows device is only a smoke test by ear) ----
 #include "../src/core/squarewave.h"
+#include "../src/app/soundfilter.h"
 
 TEST(squarewave_edges_sit_at_the_click_times) {
     // clicks at 0, 1000 and 2000 cycles at 44,100 Hz: edges at samples 0, floor(1000 x 44100 / 1022727) = 43 and 86
@@ -223,4 +224,23 @@ TEST(joystick_mode_lengthens_the_gap_after_each_note_of_the_jingle_by_the_paddle
     CHECK(joy[2] == kb[2] + 2650 && joy[4] == kb[4] + 2650 && joy[5] == kb[5] + 2 * 2650);   // each later note by one more poll
     CHECK(core::soundFreezeCycles(core::SoundId::Jingle, 2650) == core::soundFreezeCycles(core::SoundId::Jingle) + 29 * 2650);
     CHECK(core::soundFreezeCycles(core::SoundId::GhostEaten, 2650) == core::soundFreezeCycles(core::SoundId::GhostEaten));   // the other sounds have no poll
+}
+
+// S3: the output filter. Warm is the speaker model, Off the raw wave, Soft the raw wave with its edges taken off.
+TEST(sound_output_filter_off_soft_warm) {
+    using pacman::app::SoundFilter;
+    std::vector<std::uint32_t> clicks;
+    for (std::uint32_t i = 0; i < 40; ++i) clicks.push_back(i * 600);
+    const auto off = pacman::app::renderSound(clicks, 30000, 44100, SoundFilter::Off);
+    const auto soft = pacman::app::renderSound(clicks, 30000, 44100, SoundFilter::Soft);
+    const auto warm = pacman::app::renderSound(clicks, 30000, 44100, SoundFilter::Warm);
+    CHECK(off.samples == pacman::core::renderClicks(clicks, 30000, 44100).samples);
+    CHECK(warm.samples == pacman::core::renderSpeaker(clicks, 30000, 44100).samples);
+    CHECK(soft.samples.size() == off.samples.size() && soft.samples != off.samples);
+    auto steepest = [](const std::vector<std::int16_t>& s) {
+        int most = 0;
+        for (std::size_t i = 1; i < s.size(); ++i) most = std::max(most, std::abs(static_cast<int>(s[i]) - static_cast<int>(s[i - 1])));
+        return most;
+    };
+    CHECK(steepest(soft.samples) < steepest(off.samples) * 3 / 4);
 }

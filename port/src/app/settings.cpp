@@ -103,6 +103,7 @@ std::string SettingsStore::format(const Settings& s) {
     o << "frame_counter=" << (s.frameCounter ? "on" : "off") << "\n";
     o << "volume=" << s.volume * 10 << "\n";
     o << "mute=" << (s.mute ? "on" : "off") << "\n";
+    o << "sound_filter=" << (s.soundFilter == 0 ? "off" : s.soundFilter == 1 ? "soft" : "warm") << "\n";
     for (int i = 0; i < kCrtOptionCount; ++i) o << crtOptionKey(static_cast<CrtOption>(i)) << "=" << crtGet(s.crt, static_cast<CrtOption>(i)) << "\n";
     if (!(s.keys == KeyBindings{}))   // only once the player has changed a key
         for (int d = 0; d < kDirs; ++d)
@@ -158,6 +159,8 @@ Settings SettingsStore::parse(const std::string& text) {
                 if (value == std::to_string(v * 10)) s.volume = v;
         } else if (key == "mute") {
             if (value == "on" || value == "off") s.mute = value == "on";
+        } else if (key == "sound_filter") {
+            if (value == "off" || value == "soft" || value == "warm") s.soundFilter = value == "off" ? 0 : value == "soft" ? 1 : 2;
         } else if (key == "lightbar") {
             LightbarLevel ll;
             if (parseLightbar(value, ll)) s.lightbar = ll;

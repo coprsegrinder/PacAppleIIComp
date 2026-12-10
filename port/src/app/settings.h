@@ -32,6 +32,7 @@ struct Settings {
     bool pauseWhenLeft = true;                              // another program coming to the front opens the pause menu
     int volume = 10;                                        // tenths of the full level (10 = the sound as the speaker model makes it)
     bool mute = false;                                      // sound off (F9 or the Sound page)
+    int soundFilter = 2;                                    // OUTPUT FILTER: 0 off, 1 soft, 2 warm (soundfilter.h)
     CrtFilter crt;                                          // the CRT filter options (all off = the picture exactly as the program makes it)
     KeyBindings keys;                                       // the keys that move Pac-Man (keybind.h); Restore Defaults leaves them
     int desktopScale = 0;                                   // the Apple II desktop's window: its picture scale (0 = the largest that fits) and its place (game pixels from the centred place)

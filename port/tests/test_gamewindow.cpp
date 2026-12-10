@@ -919,10 +919,12 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 2 && m.open());
     // Sound: volume (left / right / Enter), mute, Back; Esc returns to the entry
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Sound && m.itemCount() == 3);
+    CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Sound && m.itemCount() == 4);
     CHECK(m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousVolume && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextVolume && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextVolume);
     m.key(PauseMenu::Key::Down);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::ToggleMute);
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousSoundFilter && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextSoundFilter && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextSoundFilter);
     m.key(PauseMenu::Key::Down);
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main && m.selected() == 3);
     m.key(PauseMenu::Key::Select);

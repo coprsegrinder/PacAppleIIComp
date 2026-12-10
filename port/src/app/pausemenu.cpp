@@ -156,7 +156,7 @@ void PauseMenu::renderToast(const core::CharacterRom& rom, int achievement, std:
 int PauseMenu::itemCount() const noexcept {
     switch (page_) {
     case Page::Main: return 9;       // Resume, New Game, Graphics Options, Sound, Controls, Achievements, Statistics, Restore Defaults, Quit Game
-    case Page::Sound: return 3;      // Volume, Mute, Back
+    case Page::Sound: return 4;      // Volume, Mute, Output Filter, Back
     case Page::Achievements: return kAchievementEntries;   // the 22 achievements, Credits, Reset Progress, Back
     case Page::Credits: return 1;    // Back
     case Page::Statistics: return 1; // Back (the totals are drawn above it)
@@ -335,6 +335,7 @@ PauseMenu::Action PauseMenu::activate() {
     case Page::Sound:
         if (selected_ == 0) return Action::NextVolume;
         if (selected_ == 1) return Action::ToggleMute;
+        if (selected_ == 2) return Action::NextSoundFilter;
         page_ = Page::Main;
         selected_ = 3;
         return Action::None;
@@ -391,6 +392,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
         if (page_ == Page::Graphics && selected_ == 6) return Action::TogglePauseWhenLeft;
         if (page_ == Page::Sound && selected_ == 0) return k == Key::Left ? Action::PreviousVolume : Action::NextVolume;
         if (page_ == Page::Sound && selected_ == 1) return Action::ToggleMute;
+        if (page_ == Page::Sound && selected_ == 2) return k == Key::Left ? Action::PreviousSoundFilter : Action::NextSoundFilter;
         if (page_ == Page::Crt) return crtStep(k == Key::Left ? -1 : 1);
         if (page_ == Page::Controls && selected_ == 2) return k == Key::Left ? Action::PreviousVibration : Action::NextVibration;
         if (page_ == Page::Controls && selected_ == 3) return k == Key::Left ? Action::PreviousLightbar : Action::NextLightbar;
@@ -496,7 +498,8 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
         break;
     case Page::Sound:
         title = "SOUND";
-        items = {"MASTER VOLUME: < " + std::to_string(view.volume * 10) + "% >", view.mute ? "MUTE: < ON >" : "MUTE: < OFF >", "BACK"};
+        items = {"MASTER VOLUME: < " + std::to_string(view.volume * 10) + "% >", view.mute ? "MUTE: < ON >" : "MUTE: < OFF >",
+                 view.soundFilter == 0 ? "OUTPUT FILTER: < OFF >" : view.soundFilter == 1 ? "OUTPUT FILTER: < SOFT >" : "OUTPUT FILTER: < WARM >", "BACK"};
         hint = "UP DOWN  LEFT RIGHT CHANGE  ESC BACK";
         break;
     case Page::Achievements: {

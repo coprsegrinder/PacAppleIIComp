@@ -21,7 +21,7 @@ The release is one zip, `PacMan-AppleII.zip`. Unpack it, put **your own disk ima
 
 **The game, as the original plays it**
 * The whole game: the four ghosts with their modes, timers and speeds per level; dots, energizers, bonus fruit, extra lives, scoring; every level up to the endless ones; the three intermission cartoons; the death animation; GAME OVER and the attract loop with the title, the character parade and the demo game; one to five players taking turns; the hidden menu (rank / cartoon) and the customised-keys menu.
-* The Apple II speaker sound, played through a model of the speaker, with the original's timing (the game stands still while a sound plays, as the original does).
+* The Apple II speaker sound, played through a model of the speaker (Sound page, OUTPUT FILTER: WARM is that model and the default; SOFT is the raw wave with its edge taken off; OFF is the raw wave), with the original's timing (the game stands still while a sound plays, as the original does).
 * The original's quirks are kept on purpose, including the 38 "forced" bytes of its code that only run in unusual paths ([`docs/FORCED_CODE.md`](docs/FORCED_CODE.md)).
 
 **Modern options** (Esc, or the menu button of a controller)

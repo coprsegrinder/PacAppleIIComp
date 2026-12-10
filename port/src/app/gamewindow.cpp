@@ -592,6 +592,7 @@ void GameWindow::attachSettings(SettingsStore* store, const Settings& initial) {
     settings_ = initial;
     muted_ = muted_ || initial.mute;   // (--mute stays off whatever the file says)
     volume_ = initial.volume;
+    soundFilter_ = initial.soundFilter;
     wantedMode_ = initial.displayMode;
     background_ = initial.background;
     colour_ = initial.colourMode;
@@ -746,6 +747,7 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
         view.frameCounter = settings_.frameCounter;
         view.volume = volume_.load();
         view.mute = muted_;
+        view.soundFilter = soundFilter_.load();
         view.background = background_;
         view.colourMode = colour_;
         view.vibration = vibrationAtomic_.load();
@@ -843,6 +845,8 @@ void GameWindow::menuAction(PauseMenu::Action a) {
     case PauseMenu::Action::NextVolume: stepVolume(1); break;
     case PauseMenu::Action::PreviousVolume: stepVolume(-1); break;
     case PauseMenu::Action::ToggleMute: toggleMute(); break;
+    case PauseMenu::Action::NextSoundFilter: stepSoundFilter(1); break;
+    case PauseMenu::Action::PreviousSoundFilter: stepSoundFilter(-1); break;
     case PauseMenu::Action::NextDisplayMode:
     case PauseMenu::Action::PreviousDisplayMode:   // two modes: next and previous are the same
         setDisplayMode(mode_ == DisplayMode::Windowed ? DisplayMode::Borderless : DisplayMode::Windowed);
@@ -896,12 +900,20 @@ void GameWindow::restoreDefaults() {
     settings_.volume = d.volume;
     muted_ = d.mute;
     settings_.mute = d.mute;
+    soundFilter_ = d.soundFilter;
+    settings_.soundFilter = d.soundFilter;
     saveSettings();
 }
 
 void GameWindow::toggleMute() {
     muted_ = !muted_;
     settings_.mute = muted_;
+    saveSettings();
+}
+
+void GameWindow::stepSoundFilter(int dir) {
+    soundFilter_ = (soundFilter_.load() + (dir < 0 ? 2 : 1)) % 3;
+    settings_.soundFilter = soundFilter_.load();
     saveSettings();
 }
 

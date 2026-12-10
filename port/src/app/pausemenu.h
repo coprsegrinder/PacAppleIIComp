@@ -20,7 +20,7 @@ class PauseMenu {
 public:
     enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, Statistics, ResetConfirm, Confirm, Sound, RestoreConfirm, Keys, NewGameConfirm };
     enum class Key { Up, Down, Left, Right, Select, Back };
-    enum class Action { None, Resume, Quit, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, ToggleFrameCounter, NextVolume, PreviousVolume, ToggleMute, RestoreDefaults, BindKey, ResetKeys, NewGame };
+    enum class Action { None, Resume, Quit, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, ToggleFrameCounter, NextVolume, PreviousVolume, ToggleMute, NextSoundFilter, PreviousSoundFilter, RestoreDefaults, BindKey, ResetKeys, NewGame };
     struct Point { int x, y; };
     // What the pages show (the program's present state).
     struct View {
@@ -29,6 +29,7 @@ public:
         bool frameCounter = false;   // P11: the readout of the pictures shown each second
         int volume = 10;   // tenths
         bool mute = false;
+        int soundFilter = 2;   // 0 off, 1 soft, 2 warm
         Background background = Background::Black;
         ColourMode colourMode = ColourMode::Original;
         VibrationLevel vibration = VibrationLevel::Heavy;

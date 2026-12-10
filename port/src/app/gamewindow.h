@@ -33,6 +33,7 @@
 #include "pausemenu.h"
 #include "resolutions.h"
 #include "settings.h"
+#include "soundfilter.h"
 
 namespace pacman::app {
 
@@ -85,6 +86,7 @@ public:
     bool fullscreen() const noexcept { return fullscreen_; }
     bool muted() const noexcept { return muted_; }
     int volumeForGameThread() const noexcept { return volume_.load(); }   // any thread: tenths
+    SoundFilter soundFilterForGameThread() const noexcept { return static_cast<SoundFilter>(soundFilter_.load()); }   // any thread
     int effectiveScale() const noexcept;               // the scale actually drawn (largest whole number that fits when in full screen)
     bool setScale(int scale);                          // 1..8; applies at once in windowed mode, remembered in full screen
     // Windowed mode (TASK-034-2): the window can be resized freely; the picture keeps its 280:192 shape, whole-number scale, centred, bars around it (display_layout.h).
@@ -196,6 +198,7 @@ private:
     bool menuKey(unsigned vk);                         // true if the menu used the key
     void restoreDefaults();                            // Pause menu > Restore Defaults: every setting back to its first-start value; saved
     void toggleMute();                                 // F9 and the Sound page; saved
+    void stepSoundFilter(int dir);
     void stepVolume(int dir);
     void pauseByItself();                              // opens the pause menu without being asked (only while a game runs)
     bool pictureCoords(LPARAM lp, int& px, int& py) const;   // client position -> picture pixel; false outside the picture
@@ -313,6 +316,7 @@ private:
     std::int64_t padRepeatAtMs_[4] = {0, 0, 0, 0};   // the menu's key repeat for up / down / left / right
     bool muted_ = false;
     std::atomic<int> volume_{10};
+    std::atomic<int> soundFilter_{2};
     unsigned refreshHz_ = 60;
     std::unique_ptr<D3dRenderer> d3d_;
     WINDOWPLACEMENT saved_{};

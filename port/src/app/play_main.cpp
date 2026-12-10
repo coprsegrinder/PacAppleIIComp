@@ -52,6 +52,7 @@
 #include "achievementbook.h"
 #include "chime.h"
 #include "gamewindow.h"
+#include "soundfilter.h"
 
 namespace {
 
@@ -257,17 +258,26 @@ struct SoundPlayer {
     core::Pcm gapBetweenDeathSteps;   // 137,052 cycles of silence: measured between the six death steps (entry to entry minus the freeze of the earlier step)
     core::SoundData data;
     bool ready = false;
+    app::SoundFilter filter = app::SoundFilter::Warm;   // S3: the Sound page's OUTPUT FILTER
 
-    void init(const datapack::Pack& pack) {
-        if (!data.load(pack) || !audio.open(44100)) return;
+    void render() {
         for (std::size_t i = 0; i < pcm.size(); ++i) {
             const auto id = static_cast<core::SoundId>(i);
             if (id == core::SoundId::Count) continue;
             const auto clicks = core::clickTimes(data.list(id));
-            if (!clicks.empty()) pcm[i] = core::renderSpeaker(clicks, core::soundFreezeCycles(id), 44100);
+            if (!clicks.empty()) pcm[i] = app::renderSound(clicks, core::soundFreezeCycles(id), 44100, filter);
         }
+    }
+    void init(const datapack::Pack& pack) {
+        if (!data.load(pack) || !audio.open(44100)) return;
+        render();
         gapBetweenDeathSteps = core::renderClicks({}, 137'052, 44100);
         ready = true;
+    }
+    void setFilter(app::SoundFilter f) {   // every sound is rendered ahead of time, so a change renders them again
+        if (f == filter) return;
+        filter = f;
+        if (ready) render();
     }
     void play(core::SoundId id) {
         if (!ready || pcm[static_cast<std::size_t>(id)].samples.empty()) return;
@@ -282,7 +292,7 @@ struct SoundPlayer {
         }
         if (!ready) return;
         const auto clicks = core::clickTimes(data.list(core::SoundId::Jingle), pollExtra);
-        if (!clicks.empty()) audio.play(core::renderSpeaker(clicks, core::soundFreezeCycles(core::SoundId::Jingle, pollExtra), 44100));
+        if (!clicks.empty()) audio.play(app::renderSound(clicks, core::soundFreezeCycles(core::SoundId::Jingle, pollExtra), 44100, filter));
     }
     void playNow(core::SoundId id) {   // no gap: the death animation schedules its steps itself
         if (ready && !pcm[static_cast<std::size_t>(id)].samples.empty()) audio.play(pcm[static_cast<std::size_t>(id)]);
@@ -428,6 +438,7 @@ bool runGame(core::GameDriver& drv, const datapack::Pack& pack, app::GameWindow&
     // the intro jingle starts a game (before the first tick, docs/SOUND.md section 6); the game stands still for its 5 s
     const int jingleExtra = drv.core().jinglePollExtra();   // (0 with the keyboard)
     sounds.setVolume(window.volumeForGameThread());
+    sounds.setFilter(window.soundFilterForGameThread());
     if (drv.core().input().soundOn() && !window.muted()) sounds.playJingle(jingleExtra);
     budget = -(core::soundFreezeCycles(core::SoundId::Jingle, jingleExtra) + core::kReadyPauseCycles + drv.core().lifeStartCycles());   // the jingle, then the READY wait (033-2)
     while (!quit.load() && window.ok()) {
@@ -455,6 +466,7 @@ bool runGame(core::GameDriver& drv, const datapack::Pack& pack, app::GameWindow&
             }
         }
         sounds.setVolume(window.volumeForGameThread());   // (the Sound page may have changed it)
+        sounds.setFilter(window.soundFilterForGameThread());
         if (seqActive) {   // the death animation (033-3): steps at oracle times; keys stay queued, the original does not read them meanwhile
             seqTime += budget;
             budget = 0;

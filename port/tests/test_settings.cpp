@@ -137,10 +137,11 @@ TEST(pause_when_left_is_on_by_default_and_kept) {
     CHECK(s.volume == 10 && !s.mute);
     s.volume = 3;
     s.mute = true;
+    s.soundFilter = 0;
     const auto back = SettingsStore::parse(SettingsStore::format(s));
-    CHECK(back.volume == 3 && back.mute);
-    const auto bad = SettingsStore::parse("volume=55\nmute=loud\n");
-    CHECK(bad.volume == 10 && !bad.mute);
+    CHECK(back.volume == 3 && back.mute && back.soundFilter == 0);
+    const auto bad = SettingsStore::parse("volume=55\nmute=loud\nsound_filter=loud\n");
+    CHECK(bad.volume == 10 && !bad.mute && bad.soundFilter == 2);
 }
 
 TEST(chosen_keys_are_kept_and_a_bad_table_gives_the_usual_keys) {
