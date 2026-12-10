@@ -29,6 +29,7 @@ struct Settings {
     VibrationLevel vibration = VibrationLevel::Heavy;      // controller vibration (Off / Light / Heavy)
     LightbarLevel lightbar = LightbarLevel::On;         // the light bar of the DualShock 4 / DualSense (Off / On)
     FpsMode fps = FpsMode::Native;                          // how often the window shows the game's pictures (the game itself never depends on it)
+    bool frameCounter = false;                              // P11: a readout of the pictures shown each second, top left
     bool pauseWhenLeft = true;                              // another program coming to the front opens the pause menu
     int volume = 10;                                        // tenths of the full level (10 = the sound as the speaker model makes it)
     bool mute = false;                                      // sound off (F9 or the Sound page)

@@ -64,6 +64,7 @@ TEST(settings_round_trip_and_tolerant_reading) {
     s.windowY = 90;
     s.windowW = 1120;
     s.windowH = 768;
+    s.frameCounter = true;   // P11
     CHECK(SettingsStore::parse(SettingsStore::format(s)) == s);
     for (DisplayMode m : {DisplayMode::Borderless, DisplayMode::Windowed}) {
         Settings t;

@@ -249,6 +249,9 @@ private:
     bool inModalLoop_ = false;                // the user is dragging or sizing the window (Windows runs its own loop then)
     std::atomic<unsigned long long> frames_{0};
     std::int64_t lastFrameNs_ = 0;
+    std::int64_t counterT_ = 0;           // P11: the frame counter's second began here
+    unsigned long long counterN_ = 0;     //     and the pictures shown then
+    int counterPps_ = 0;
     std::deque<std::shared_ptr<const Snap>> shared_;      // guarded by mutex_: the pictures the game published (newest last)
     std::uint64_t nextSeq_ = 1;
     std::deque<std::shared_ptr<const Snap>> local_;       // window thread: the same, kept for as long as the smooth motion needs them

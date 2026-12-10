@@ -99,6 +99,19 @@ std::vector<std::string> PauseMenu::wrapUpper(const std::string& text, std::size
     return lines;
 }
 
+void PauseMenu::renderCounter(const core::CharacterRom& rom, int picturesPerSecond, std::vector<std::uint8_t>& pixels) {
+    pixels.assign(static_cast<std::size_t>(core::kTextWidth) * core::kTextHeight, 0);
+    core::TextScreen screen;
+    screen.clear(0xA0);
+    screen.setCursor(0, 0);
+    for (char c : std::to_string(picturesPerSecond) + " PICTURES A SECOND") screen.put(static_cast<std::uint8_t>(c | 0x80));
+    std::vector<std::uint8_t> text;
+    core::renderText(screen, rom, false, -1, -1, text);
+    for (int y = 0; y < 8; ++y)   // one pixel in from the corner, in the box
+        for (int x = 0; x < kCounterW - 2; ++x)
+            pixels[static_cast<std::size_t>(y + 1) * core::kTextWidth + static_cast<std::size_t>(x + 1)] = text[static_cast<std::size_t>(y) * core::kTextWidth + static_cast<std::size_t>(x)] ? 1 : 0;
+}
+
 void PauseMenu::renderToast(const core::CharacterRom& rom, int achievement, std::vector<std::uint8_t>& pixels) {
     pixels.assign(static_cast<std::size_t>(core::kTextWidth) * core::kTextHeight, 0);
     if (achievement < 0 || achievement >= core::kAchievementCount) return;
@@ -150,7 +163,7 @@ int PauseMenu::itemCount() const noexcept {
     case Page::ResetConfirm: return 2;   // Confirm, Cancel
     case Page::Controls: return 5;   // Device, Change Bindings, Vibration, Light Bar, Back (the order of every port)
     case Page::Keys: return 6;       // Up, Down, Left, Right, Reset Keys, Back
-    case Page::Graphics: return 8;   // Display Mode, Resolution, Window Borders, Background, Colour Mode, CRT Filter, Pause When Left, Back
+    case Page::Graphics: return 9;   // Frame Counter, Display Mode, Resolution, Window Borders, Background, Colour Mode, CRT Filter, Pause When Left, Back (a frame rate row would go above the counter: this port has one picture rate)
     case Page::Crt: return 11;       // Preset, the nine options, Back
     case Page::Confirm: return 2;    // Confirm, Cancel
     case Page::NewGameConfirm: return 2;   // No, Yes
@@ -216,24 +229,25 @@ PauseMenu::Action PauseMenu::activate() {
         }
         return Action::None;
     case Page::Graphics:
-        if (selected_ == 0) return Action::NextDisplayMode;
-        if (selected_ == 1) return Action::NextResolution;
-        if (selected_ == 2) return Action::ToggleBorders;
-        if (selected_ == 3) return Action::NextBackground;
-        if (selected_ == 4) return Action::NextColourMode;
-        if (selected_ == 5) {
+        if (selected_ == 0) return Action::ToggleFrameCounter;
+        if (selected_ == 1) return Action::NextDisplayMode;
+        if (selected_ == 2) return Action::NextResolution;
+        if (selected_ == 3) return Action::ToggleBorders;
+        if (selected_ == 4) return Action::NextBackground;
+        if (selected_ == 5) return Action::NextColourMode;
+        if (selected_ == 6) {
             page_ = Page::Crt;
             selected_ = 0;
             return Action::None;
         }
-        if (selected_ == 6) return Action::TogglePauseWhenLeft;
+        if (selected_ == 7) return Action::TogglePauseWhenLeft;
         page_ = Page::Main;
         selected_ = 2;
         return Action::None;
     case Page::Crt:
         if (selected_ == kCrtOptionCount + 1) {
             page_ = Page::Graphics;
-            selected_ = 5;
+            selected_ = 6;
             return Action::None;
         }
         return crtStep(1);
@@ -362,13 +376,14 @@ PauseMenu::Action PauseMenu::key(Key k) {
         return Action::None;
     case Key::Left:
     case Key::Right:   // on the graphics page the entries are settings: left and right change them
-        if (page_ == Page::Graphics && selected_ == 0) return k == Key::Left ? Action::PreviousDisplayMode : Action::NextDisplayMode;
-        if (page_ == Page::Graphics && selected_ == 1) return k == Key::Left ? Action::PreviousResolution : Action::NextResolution;
-        if (page_ == Page::Graphics && selected_ == 2) return Action::ToggleBorders;
-        if (page_ == Page::Graphics && selected_ == 3) return k == Key::Left ? Action::PreviousBackground : Action::NextBackground;
-        if (page_ == Page::Graphics && selected_ == 4) return k == Key::Left ? Action::PreviousColourMode : Action::NextColourMode;
-        if (page_ == Page::Graphics && selected_ == 5) return k == Key::Left ? Action::PreviousCrtPreset : Action::NextCrtPreset;
-        if (page_ == Page::Graphics && selected_ == 6) return Action::TogglePauseWhenLeft;
+        if (page_ == Page::Graphics && selected_ == 0) return Action::ToggleFrameCounter;
+        if (page_ == Page::Graphics && selected_ == 1) return k == Key::Left ? Action::PreviousDisplayMode : Action::NextDisplayMode;
+        if (page_ == Page::Graphics && selected_ == 2) return k == Key::Left ? Action::PreviousResolution : Action::NextResolution;
+        if (page_ == Page::Graphics && selected_ == 3) return Action::ToggleBorders;
+        if (page_ == Page::Graphics && selected_ == 4) return k == Key::Left ? Action::PreviousBackground : Action::NextBackground;
+        if (page_ == Page::Graphics && selected_ == 5) return k == Key::Left ? Action::PreviousColourMode : Action::NextColourMode;
+        if (page_ == Page::Graphics && selected_ == 6) return k == Key::Left ? Action::PreviousCrtPreset : Action::NextCrtPreset;
+        if (page_ == Page::Graphics && selected_ == 7) return Action::TogglePauseWhenLeft;
         if (page_ == Page::Sound && selected_ == 0) return k == Key::Left ? Action::PreviousVolume : Action::NextVolume;
         if (page_ == Page::Sound && selected_ == 1) return Action::ToggleMute;
         if (page_ == Page::Crt) return crtStep(k == Key::Left ? -1 : 1);
@@ -385,7 +400,7 @@ PauseMenu::Action PauseMenu::key(Key k) {
         }
         if (page_ == Page::Crt) {   // back to the graphics page, on the entry that led here
             page_ = Page::Graphics;
-            selected_ = 5;
+            selected_ = 6;
             return Action::None;
         }
         if (page_ == Page::Credits || page_ == Page::ResetConfirm) {   // back to the achievements page, on the entry that led here
@@ -521,7 +536,7 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
         break;
     case Page::Graphics:
         title = "GRAPHICS OPTIONS";
-        items = {std::string("DISPLAY MODE: ") + displayModeLabel(view.displayMode), "RESOLUTION: " + view.resolution, view.borders ? "WINDOW BORDERS: ON" : "WINDOW BORDERS: OFF", std::string("BACKGROUND: ") + backgroundLabel(view.background),
+        items = {view.frameCounter ? "FRAME COUNTER: ON" : "FRAME COUNTER: OFF", std::string("DISPLAY MODE: ") + displayModeLabel(view.displayMode), "RESOLUTION: " + view.resolution, view.borders ? "WINDOW BORDERS: ON" : "WINDOW BORDERS: OFF", std::string("BACKGROUND: ") + backgroundLabel(view.background),
                  std::string("COLOUR MODE: ") + colourModeLabel(view.colourMode),
                  std::string("CRT FILTER: ") + crtPresetLabel(crtPresetOf(view.crt)) + " >",
                  view.pauseWhenLeft ? "PAUSE WHEN LEFT: ON" : "PAUSE WHEN LEFT: OFF", "BACK"};
@@ -608,7 +623,7 @@ void PauseMenu::render(const core::CharacterRom& rom, const View& view, std::vec
         if (!note_.empty()) centred(16, note_, false);
         centred(18, "THE GAME'S OWN KEYS A Z CTRL-H CTRL-U STAY", false);
     }
-    if (page_ == Page::Graphics && selected_ == 2 && view.displayMode == DisplayMode::Borderless) centred(kBordersNoteRow, "BORDERS APPLY TO WINDOWED MODE", false);   // the entry works, but there is no frame to see in Borderless Fullscreen
+    if (page_ == Page::Graphics && selected_ == 3 && view.displayMode == DisplayMode::Borderless) centred(kBordersNoteRow, "BORDERS APPLY TO WINDOWED MODE", false);   // the entry works, but there is no frame to see in Borderless Fullscreen
     centred((page_ == Page::Controls || page_ == Page::Main) ? kHintRow + 1 : kHintRow, hint, false);   // (these pages reach further down: their hint is a row lower)
     std::vector<std::uint8_t> text;
     core::renderText(screen, rom, false, -1, -1, text);

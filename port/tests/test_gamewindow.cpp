@@ -830,7 +830,8 @@ POINT itemPointOn(PauseMenu::Page page, int index) {
     return POINT{c.x, c.y};
 }
 POINT mainItem(int i) { return itemPointOn(PauseMenu::Page::Main, i); }
-POINT graphicsItem(int i) { return itemPointOn(PauseMenu::Page::Graphics, i); }
+POINT graphicsItem(int i) { return itemPointOn(PauseMenu::Page::Graphics, i + 1); }   // (entry i after the frame counter, the first row: the entries keep their old numbers)
+POINT frameCounterItem() { return itemPointOn(PauseMenu::Page::Graphics, 0); }
 POINT confirmItem(int i) { return itemPointOn(PauseMenu::Page::Confirm, i); }
 
 // A client position (for a window message) of a picture pixel at the window's present scale.
@@ -878,19 +879,21 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     m.show();
     m.key(PauseMenu::Key::Down);
     m.key(PauseMenu::Key::Down);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 0 && m.itemCount() == 8);
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextDisplayMode && m.page() == PauseMenu::Page::Graphics);   // Display Mode: Enter = next
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 0 && m.itemCount() == 9);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::ToggleFrameCounter && m.key(PauseMenu::Key::Right) == PauseMenu::Action::ToggleFrameCounter && m.key(PauseMenu::Key::Left) == PauseMenu::Action::ToggleFrameCounter);   // Frame Counter: the first row
+    m.key(PauseMenu::Key::Down);
+    CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextDisplayMode && m.page() == PauseMenu::Page::Graphics);   // Display Mode: Enter = next
     CHECK(m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextDisplayMode && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousDisplayMode);
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 1 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextResolution && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextResolution && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousResolution);   // Resolution
+    CHECK(m.selected() == 2 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextResolution && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextResolution && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousResolution);   // Resolution
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 2 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::ToggleBorders && m.key(PauseMenu::Key::Left) == PauseMenu::Action::ToggleBorders);   // Window Borders
+    CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::ToggleBorders && m.key(PauseMenu::Key::Left) == PauseMenu::Action::ToggleBorders);   // Window Borders
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 3 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextBackground && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextBackground && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousBackground);   // Background
+    CHECK(m.selected() == 4 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextBackground && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextBackground && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousBackground);   // Background
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 4 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextColourMode && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextColourMode && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousColourMode);   // Colour Mode
+    CHECK(m.selected() == 5 && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextColourMode && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextColourMode && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousColourMode);   // Colour Mode
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 5 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousCrtPreset && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextCrtPreset);   // CRT Filter: left/right = the preset
+    CHECK(m.selected() == 6 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousCrtPreset && m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextCrtPreset);   // CRT Filter: left/right = the preset
     // Enter opens the CRT page: Preset, the nine options (left/right/Enter change one degree) and Back; Esc returns to the graphics page on the CRT entry
     CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Crt && m.selected() == 0 && m.itemCount() == 11);
     CHECK(m.key(PauseMenu::Key::Right) == PauseMenu::Action::NextCrtPreset && m.key(PauseMenu::Key::Left) == PauseMenu::Action::PreviousCrtPreset && m.key(PauseMenu::Key::Select) == PauseMenu::Action::NextCrtPreset);
@@ -903,13 +906,13 @@ TEST(pause_menu_keyboard_navigation_pages_and_actions) {
     }
     m.key(PauseMenu::Key::Down);
     CHECK(m.selected() == 10 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::None);   // Back
-    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 5);
+    CHECK(m.key(PauseMenu::Key::Select) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 6);
     m.key(PauseMenu::Key::Select);
-    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 5);   // Esc from the CRT page
+    CHECK(m.key(PauseMenu::Key::Back) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics && m.selected() == 6);   // Esc from the CRT page
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 6 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::TogglePauseWhenLeft && m.key(PauseMenu::Key::Select) == PauseMenu::Action::TogglePauseWhenLeft);   // Pause When Left
+    CHECK(m.selected() == 7 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::TogglePauseWhenLeft && m.key(PauseMenu::Key::Select) == PauseMenu::Action::TogglePauseWhenLeft);   // Pause When Left
     m.key(PauseMenu::Key::Down);
-    CHECK(m.selected() == 7 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::None);   // Back: left/right do nothing (there is no FPS entry any more)
+    CHECK(m.selected() == 8 && m.key(PauseMenu::Key::Left) == PauseMenu::Action::None);   // Back: left/right do nothing (there is no FPS entry any more)
     m.key(PauseMenu::Key::Select);   // Back
     CHECK(m.page() == PauseMenu::Page::Main && m.selected() == 2);
     m.key(PauseMenu::Key::Select);
@@ -1028,6 +1031,7 @@ TEST(pause_menu_mouse_selects_on_hover_activates_on_click_and_ignores_the_rest) 
     CHECK(m.pointerClick(5, 5) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Main);   // a click outside the entries does nothing
     // click Graphics Settings, then the border entry, then Back
     CHECK(m.pointerClick(mainItem(2).x, mainItem(2).y) == PauseMenu::Action::None && m.page() == PauseMenu::Page::Graphics);
+    CHECK(m.pointerClick(frameCounterItem().x, frameCounterItem().y) == PauseMenu::Action::ToggleFrameCounter);
     CHECK(m.pointerClick(graphicsItem(0).x, graphicsItem(0).y) == PauseMenu::Action::NextDisplayMode);
     CHECK(m.pointerClick(graphicsItem(1).x, graphicsItem(1).y) == PauseMenu::Action::NextResolution);
     CHECK(m.pointerClick(graphicsItem(2).x, graphicsItem(2).y) == PauseMenu::Action::ToggleBorders);
@@ -1443,7 +1447,8 @@ TEST(display_mode_is_changed_from_the_pause_menu_with_keys_and_mouse_and_the_men
     SendMessageW(h, WM_KEYDOWN, VK_ESCAPE, 1);
     SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
     SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
-    SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // Graphics Settings; "Display Mode" is the first entry
+    SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // Graphics Settings; "Frame Counter" is the first entry
+    SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);     // Display Mode
     CHECK(w.menuOpen() && w.displayMode() == DisplayMode::Windowed);
     SendMessageW(h, WM_KEYDOWN, VK_LEFT, 1);     // the other mode: Windowed -> Borderless Fullscreen
     pump(60);
@@ -1810,6 +1815,7 @@ TEST(resolution_is_changed_from_the_pause_menu_and_kept_in_the_settings) {
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
         SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // Graphics Settings
+        SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);     // Display Mode
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);     // Resolution
         SendMessageW(h, WM_KEYDOWN, VK_RIGHT, 1);
         pump(40);
@@ -2637,7 +2643,7 @@ TEST(background_is_changed_from_the_pause_menu_kept_in_the_settings_and_restored
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
         SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // Graphics Settings
-        for (int i = 0; i < 3; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // Background
+        for (int i = 0; i < 4; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // Background
         SendMessageW(h, WM_KEYDOWN, VK_RIGHT, 1);
         CHECK(w.background() == app::Background::AmbientGlow && w.menuOpen());
         CHECK(store.load().background == app::Background::AmbientGlow);   // written at once
@@ -3729,7 +3735,7 @@ TEST(colour_mode_is_changed_from_the_pause_menu_kept_in_the_settings_and_restore
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
         SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);   // Graphics Settings
-        for (int i = 0; i < 4; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // Colour Mode
+        for (int i = 0; i < 5; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // Colour Mode
         SendMessageW(h, WM_KEYDOWN, VK_RIGHT, 1);
         CHECK(w.colourMode() == ColourMode::NativeMono && w.menuOpen());
         CHECK(store.load().colourMode == ColourMode::NativeMono);   // written at once
@@ -4264,7 +4270,7 @@ TEST(crt_filter_is_set_from_the_pause_menu_kept_in_the_settings_and_restored_and
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
         SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);
         SendMessageW(h, WM_KEYDOWN, VK_RETURN, 1);                              // Graphics Settings
-        for (int i = 0; i < 5; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // CRT Filter
+        for (int i = 0; i < 6; ++i) SendMessageW(h, WM_KEYDOWN, VK_DOWN, 1);   // CRT Filter
         SendMessageW(h, WM_KEYDOWN, VK_RIGHT, 1);                               // the quick preset: Subtle
         CHECK(app::crtPresetOf(w.crt()) == app::CrtPreset::Subtle && store.load().crt == w.crt());
         SendMessageW(h, WM_KEYDOWN, VK_LEFT, 1);

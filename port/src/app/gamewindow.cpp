@@ -754,6 +754,7 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
         view.displayMode = mode_;
         view.borders = borders_;
         view.pauseWhenLeft = settings_.pauseWhenLeft;
+        view.frameCounter = settings_.frameCounter;
         view.volume = volume_.load();
         view.mute = muted_;
         view.background = background_;
@@ -798,6 +799,29 @@ void GameWindow::currentPixels(std::uint32_t* out, double glowDtSeconds) {
                 }
         }
     }
+    if (settings_.frameCounter) {   // P11: the pictures shown in the last second, top left, over everything
+        const std::int64_t nowC = nowNsQpc();
+        const unsigned long long shown = frames_.load();
+        if (counterT_ == 0 || shown < counterN_) {
+            counterT_ = nowC;
+            counterN_ = shown;
+        } else if (nowC - counterT_ >= 1'000'000'000) {
+            counterPps_ = static_cast<int>((static_cast<double>(shown - counterN_) * 1e9 / static_cast<double>(nowC - counterT_)) + 0.5);
+            counterT_ = nowC;
+            counterN_ = shown;
+        }
+        std::vector<std::uint8_t> lit;
+        PauseMenu::renderCounter(font_, counterPps_, lit);
+        for (int y = 0; y < PauseMenu::kCounterH; ++y)
+            for (int x = 0; x < PauseMenu::kCounterW; ++x) {
+                const bool on = lit[static_cast<std::size_t>(y) * kW + static_cast<std::size_t>(x)] != 0;
+                pixels[static_cast<std::size_t>(y) * kW + static_cast<std::size_t>(x)] = on ? 0xFFFFFFFFu : 0xFF000000u;
+                if (colour_ == ColourMode::NativeMono)
+                    for (int k = 0; k < 2; ++k) mono560_[static_cast<std::size_t>(y) * video::kDotsW + static_cast<std::size_t>(2 * x + k)] = on ? video::phosphorArgb(255) : 0xFF000000u;
+            }
+    } else {
+        counterT_ = 0;
+    }
     crtDraw_ = crt_;
     if (colour_ == ColourMode::NativeMono) crtDraw_.blend = 0;   // colour blending is about colours: the one phosphor colour has nothing to blend
     std::copy(pixels.begin(), pixels.end(), out);
@@ -819,6 +843,10 @@ void GameWindow::menuAction(PauseMenu::Action a) {
     case PauseMenu::Action::Resume: break;   // the menu hid itself
     case PauseMenu::Action::NewGame: newGameRequest_.store(true); break;   // the menu hid itself; the game thread ends the game
     case PauseMenu::Action::ToggleBorders: setBorders(!borders_); break;
+    case PauseMenu::Action::ToggleFrameCounter:
+        settings_.frameCounter = !settings_.frameCounter;
+        saveSettings();
+        break;
     case PauseMenu::Action::TogglePauseWhenLeft:
         settings_.pauseWhenLeft = !settings_.pauseWhenLeft;
         saveSettings();
@@ -874,6 +902,7 @@ void GameWindow::restoreDefaults() {
     setVibration(d.vibration);
     setFps(d.fps);
     settings_.pauseWhenLeft = d.pauseWhenLeft;
+    settings_.frameCounter = d.frameCounter;
     volume_ = d.volume;
     settings_.volume = d.volume;
     muted_ = d.mute;

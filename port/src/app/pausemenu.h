@@ -19,13 +19,14 @@ class PauseMenu {
 public:
     enum class Page { Closed, Main, Graphics, Crt, Controls, Achievements, Credits, ResetConfirm, Confirm, Sound, RestoreConfirm, Keys, NewGameConfirm };
     enum class Key { Up, Down, Left, Right, Select, Back };
-    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, NextVolume, PreviousVolume, ToggleMute, RestoreDefaults, BindKey, ResetKeys, NewGame };
+    enum class Action { None, Resume, Quit, ToggleBorders, NextDisplayMode, PreviousDisplayMode, NextResolution, PreviousResolution, NextBackground, PreviousBackground, NextColourMode, PreviousColourMode, NextVibration, PreviousVibration, NextLightbar, PreviousLightbar, NextCrtPreset, PreviousCrtPreset, CrtOptionStep, ResetAchievements, TogglePauseWhenLeft, ToggleFrameCounter, NextVolume, PreviousVolume, ToggleMute, RestoreDefaults, BindKey, ResetKeys, NewGame };
     struct Point { int x, y; };
     // What the pages show (the program's present state).
     struct View {
         DisplayMode displayMode = DisplayMode::Borderless;
         bool borders = true;
         bool pauseWhenLeft = true;
+        bool frameCounter = false;   // P11: the readout of the pictures shown each second
         int volume = 10;   // tenths
         bool mute = false;
         Background background = Background::Black;
@@ -75,6 +76,9 @@ public:
     int scrollTop() const noexcept { return scroll_; }
     // the toast that announces an unlocked achievement: a box at the top of the picture (picture pixels, 1 = lit) in the text font
     static constexpr int kToastX = 20, kToastY = 4, kToastW = 240, kToastH = 24;
+    // P11: "N PICTURES A SECOND" at the top left of the picture (picture pixels, 1 = lit), in a black box of kCounterW x kCounterH
+    static constexpr int kCounterW = 150, kCounterH = 10;
+    static void renderCounter(const core::CharacterRom& rom, int picturesPerSecond, std::vector<std::uint8_t>& pixels);
     static void renderToast(const core::CharacterRom& rom, int achievement, std::vector<std::uint8_t>& pixels);
     // the description of an achievement as the page shows it: uppercase, in lines of at most `width` characters
     static std::vector<std::string> wrapUpper(const std::string& text, std::size_t width);
