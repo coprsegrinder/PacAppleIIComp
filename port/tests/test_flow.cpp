@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "../src/core/gamedriver.h"
 #include "flow_common.h"
 
 using namespace pacman;
@@ -89,6 +90,27 @@ TEST(flow_space_prompts_and_return_equal_the_oracle) {
 
 // The rest of the key poll $6F77 (read from the code, not run against the oracle: V for the instruction semantics, the cycle counts of the keys other than Space are not compared):
 // Ctrl-S toggles the sound switch, Esc waits for the next key (which is then tested like any key: Space leads to the prompt), every other key is thrown away without effect.
+TEST(flow_the_saved_best_score_is_the_high_score) {
+    CHECK(core::highScoreBcd(0) == (std::array<std::uint8_t, 3>{}));
+    CHECK(core::highScoreBcd(40960) == (std::array<std::uint8_t, 3>{0x60, 0x09, 0x04}));
+    CHECK(core::highScoreBcd(1'234'567) == (std::array<std::uint8_t, 3>{0x67, 0x45, 0x23}));
+    if (testfw::config().image.empty()) {
+        std::printf("    SKIPPED (needs --image)\n");
+        return;
+    }
+    datapack::Pack pack;
+    CHECK(flowtest::loadPack(pack));
+    core::AttractFlow flow;
+    CHECK(flow.start(pack, flowtest::romPath()));
+    flow.setHighScore(core::highScoreBcd(40960));
+    CHECK(flow.memory().high == core::highScoreBcd(40960));
+    core::GameDriver drv;
+    CHECK(drv.init(pack));
+    drv.setHighScore(core::highScoreBcd(40960));
+    CHECK(drv.newGame());
+    CHECK(drv.attractMemory(flow.memory()).high == core::highScoreBcd(40960));   // a new game keeps it
+}
+
 TEST(flow_other_keys_and_the_loop) {
     if (testfw::config().image.empty()) {
         std::printf("    SKIPPED (needs --image)\n");

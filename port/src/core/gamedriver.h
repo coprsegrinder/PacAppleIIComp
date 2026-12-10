@@ -72,6 +72,8 @@ public:
     void nextLevel() { core_.startNextLevel(); rebuildScreen(); }   // see GameCore::startNextLevel
     void rebuildScreen();                  // the page from the state: walls, door, dots, labels, score, high score, icons, Pac-Man (no ghosts)
     GameCore& core() noexcept { return core_; }
+    // G10: the best score of earlier runs becomes the high score (the port's display value; shown from the next screen made).
+    void setHighScore(const std::array<std::uint8_t, 3>& high) noexcept { display_.high = high; }
     // The memory the attract game starts from after this game, with the high score of the game's display (TASK-033-6c)
     AttractMemory attractMemory(const AttractMemory& before) const { AttractMemory m = core_.attractMemory(before); m.high = display_.high; return m; }
     const hires::Page& page() const noexcept { return page_; }

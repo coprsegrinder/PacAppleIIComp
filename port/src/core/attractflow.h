@@ -63,6 +63,11 @@ public:
     // The same with the memory the game left (the last player's bytes, every player's save, the number of players, the high score): the attract game shows and plays it (TASK-033-6c).
     void returnFromGame(const AttractMemory& after) { mem_ = after; players_ = after.players; returnFromGame(); }
     const AttractMemory& memory() const noexcept { return mem_; }
+    // G10: the high score of earlier runs, set after start() / startBoot(): a demo turn already begun begins again with it.
+    void setHighScore(const std::array<std::uint8_t, 3>& high) {
+        mem_.high = high;
+        if (mode_ == Mode::Attract && pack_ != nullptr) turn_.start(*pack_, mem_);
+    }
 
     Mode mode() const noexcept { return mode_; }
     int players() const noexcept { return players_; }

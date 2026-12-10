@@ -727,6 +727,11 @@ void programThread(core::GameDriver& drv, const datapack::Pack& pack, app::GameW
         window.close();
         return;
     }
+    if (app::AchievementBook* b = window.achievements()) {   // G10: the best score in the statistics is the high score again
+        const auto high = core::highScoreBcd(b->stats().best);
+        drv.setHighScore(high);
+        flow.setHighScore(high);
+    }
     bool first = true;
     for (;;) {
         if (!(first && opt.directGame)) {
